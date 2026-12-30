@@ -68,7 +68,10 @@ export default function OwnerLoginPage() {
       setError(
         "This account is registered as a Customer. Please sign in through the Customer portal."
       );
-      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include", keepalive: true });
+      const supabase = createSupabaseBrowserClient();
+      await supabase.auth.signOut({ scope: "local" });
+      syncAuthenticatedAccount(null);
       return;
     }
 

@@ -30,6 +30,8 @@ const MANUAL_AREAS = [
   { label: "Koramangala, Bengaluru 560034", area: "Koramangala", city: "Bengaluru", pinCode: "560034" },
 ];
 
+const CUSTOMER_REG_DRAFT_KEY = "apna_bazaar_pending_customer_reg";
+
 export default function CustomerRegisterPage() {
   const router = useRouter();
   const { syncAuthenticatedAccount } = useStore();
@@ -83,6 +85,64 @@ export default function CustomerRegisterPage() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [step]);
+
+  // Resume safely after clicking an email confirmation link in the same browser.
+  // Never stores passwords or OTP codes — only non-sensitive name/phone/email draft.
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "include" })
+      .then(async (res) => {
+        if (!active) return;
+        try {
+          const raw = window.sessionStorage.getItem(CUSTOMER_REG_DRAFT_KEY);
+          if (raw) {
+            const draft = JSON.parse(raw) as {
+              fullName?: string;
+              mobile?: string;
+              email?: string;
+              authMethod?: "email" | "phone";
+            };
+            if (draft.fullName) setFullName(draft.fullName);
+            if (draft.mobile) setMobile(draft.mobile);
+            if (draft.email) setEmail(draft.email);
+            if (draft.authMethod) setAuthMethod(draft.authMethod);
+          }
+        } catch {
+          // Ignore corrupt sessionStorage
+        }
+
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          authenticated?: boolean;
+          needsProvisioning?: boolean;
+          authUser?: {
+            email?: string | null;
+            phone?: string | null;
+            emailVerified?: boolean;
+            phoneVerified?: boolean;
+          };
+        };
+        if (
+          data.authenticated &&
+          data.needsProvisioning &&
+          (data.authUser?.emailVerified || data.authUser?.phoneVerified)
+        ) {
+          if (data.authUser.email) setEmail(data.authUser.email);
+          if (data.authUser.phone) setMobile(data.authUser.phone);
+          setOtpVerified(true);
+          setAwaitingEmailConfirm(false);
+          setVerificationNotice(
+            "Your account is verified. Complete your address and location to finish setup."
+          );
+          setStep(3);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -167,6 +227,19 @@ export default function CustomerRegisterPage() {
         }
         setPassword("");
         setConfirmPassword("");
+        try {
+          window.sessionStorage.setItem(
+            CUSTOMER_REG_DRAFT_KEY,
+            JSON.stringify({
+              fullName: fullName.trim(),
+              mobile: mobile.trim(),
+              email: normalizeEmail(email),
+              authMethod: "email",
+            })
+          );
+        } catch {
+          // Ignore storage errors
+        }
         if (data.session) {
           setOtpVerified(true);
           setAwaitingEmailConfirm(false);
@@ -368,6 +441,11 @@ export default function CustomerRegisterPage() {
       setPassword("");
       setConfirmPassword("");
       setOtpInput("");
+      try {
+        window.sessionStorage.removeItem(CUSTOMER_REG_DRAFT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
 
       syncAuthenticatedAccount(data.account, "customer");
       setCreatedCustomerId(data.account.customer.customerCode);

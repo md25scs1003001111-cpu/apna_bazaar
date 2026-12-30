@@ -1149,6 +1149,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       void fetch("/api/auth/logout", {
         method: "POST",
         credentials: "include",
+        keepalive: true,
       }).catch(() => undefined);
       try {
         const supabase = createSupabaseBrowserClient();

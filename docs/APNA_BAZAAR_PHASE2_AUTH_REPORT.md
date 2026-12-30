@@ -124,4 +124,32 @@ To interactively complete **Phone OTP** and **Email Confirmation / Password Rese
 - **Product, inventory, cart, checkout, orders, payments, AI assistant, and maps** remain on Phase 1 / mock frontend state (strictly out of scope for Phase 2).
 - **Development spend confirmed: ₹0 additional cost.**
 
-**Stopped after Phase 2.** Phase 3 has not started.
+## 6. Interactive Acceptance Audit Findings & Fixes
+
+During the pre-merge interactive acceptance audit (on branch `feature/phase-2-auth-rbac`):
+
+### Bugs Found & Fixed
+1. **Email confirmation resume reset (`customer/register`):** Clicking a Supabase confirmation link reloaded `/auth/customer/register` and reset React state back to Step 1. Fixed by persisting **only non-sensitive** fields (`fullName`, `mobile`, `email`, `authMethod` — never password/OTP) in `sessionStorage` and resuming at Step 3 once `/api/auth/me` confirms a verified unprovisioned session.
+2. **Wrong-role sign-in cleanup (`customer/login` & `owner/login`):** When a retailer attempted the customer portal (or vice versa), only `/api/auth/logout` ran. Now both server logout (`keepalive: true`), browser `supabase.auth.signOut({ scope: "local" })`, and `syncAuthenticatedAccount(null)` execute cleanly.
+3. **Logout navigation race (`StoreContext.logout`):** Added `keepalive: true` on `POST /api/auth/logout` so the logout request completes even during immediate client navigation.
+4. **First-admin bootstrap hardening:** Added [docs/bootstrap_first_admin.sql](file:///Users/zeeshan/shop/docs/bootstrap_first_admin.sql) requiring BOTH exact `auth.users.id` UUID and exact confirmed email (`email_confirmed_at IS NOT NULL`), refusing to run if any `'admin'` already exists, and failing cleanly on unreplaced placeholders. Safeguard assertions verified live against `apna-bazaar-development` (`0` pre-existing admin rows).
+
+### Live Status of Interactive Browser Tests
+- **Dev server ready:** `http://localhost:3000` (and LAN mobile URL `http://10.103.75.130:3000`).
+- **Automated Chrome browser test:** **BLOCKED** — Chrome remote debugging was not active (`DevToolsActivePort` missing). Enable `chrome://inspect/#remote-debugging` or test directly in your browser on desktop & mobile.
+- **Phone OTP provider status:** Live `GET /auth/v1/settings` still shows `"external_phone": false` (must be enabled in Supabase Dashboard with placeholder Twilio credentials + fixed test numbers — ₹0 cost, zero SMS sent).
+
+### Exact Interactive Acceptance Matrix
+| Scenario | Status | Notes |
+|---|---|---|
+| Unauthenticated `/admin` redirect & all 7 API `401`s | **PASS** | Verified live via `next start` |
+| Wrong password & invalid OTP rejection | **PASS** | Verified live against Supabase Auth |
+| First-admin bootstrap safeguard checks | **PASS** | Verified live SQL assertions (`0` admin rows) |
+| Customer/Retailer DB provisioning & dup-email block | **PASS** | Verified live via Prisma (cleaned up) |
+| Live RLS isolation & retailer self-approval block | **PASS** | Verified live in Phase 1 (`12/12` tests) |
+| Browser email signup, inbox confirm, login, logout, reset | **PENDING** | Needs interactive browser session + inbox click |
+| Browser Phone OTP signup/login with test number | **PENDING** | Needs Dashboard `external_phone: true` + test numbers |
+| Mobile `390×844` & desktop `1440×900` visual/touch QA | **PENDING** | Blocked on Chrome `DevToolsActivePort` / physical device |
+
+**Stopped after Phase 2.** Branch is **not** merged into `main`. Phase 3 has **not** started.
+
