@@ -7,6 +7,20 @@ import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { RoleGuard } from "@/components/ui/RoleGuard";
 import { useStore } from "@/context/StoreContext";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getPhoneOtpMode } from "@/lib/supabase/config";
+import type { AuthenticatedAccount } from "@/lib/auth/types";
+import {
+  formatAuthErrorMessage,
+  formatIndianPhoneDisplay,
+  getPasswordStrength,
+  isValidEmail,
+  isValidOtpCode,
+  isValidPinCode,
+  normalizeEmail,
+  normalizeIndianPhoneE164,
+  validatePassword,
+} from "@/lib/auth/validation";
 import { AddressType, GeoLocationInfo } from "@/types";
 
 const MANUAL_AREAS = [
@@ -18,11 +32,13 @@ const MANUAL_AREAS = [
 
 export default function CustomerRegisterPage() {
   const router = useRouter();
-  const { registerCustomer } = useStore();
+  const { syncAuthenticatedAccount } = useStore();
+  const otpMode = getPhoneOtpMode();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [authMethod, setAuthMethod] = useState<"email" | "phone">("email");
 
-  // Step 1: Personal Info (passwords kept in local component state only, never persisted!)
+  // Step 1: Personal Info (passwords kept strictly in local memory, never persisted!)
   const [fullName, setFullName] = useState("");
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
@@ -30,11 +46,13 @@ export default function CustomerRegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // Step 2: Mobile Verification (dev-only mock OTP)
-  const [mockOtp, setMockOtp] = useState("");
+  // Step 2: Verification (real Supabase Auth — Email confirmation or Test Phone OTP)
   const [otpInput, setOtpInput] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
+  const [awaitingEmailConfirm, setAwaitingEmailConfirm] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
+  const [verificationNotice, setVerificationNotice] = useState("");
 
   // Step 3: Address Info
   const [houseNumber, setHouseNumber] = useState("");
@@ -75,72 +93,171 @@ export default function CustomerRegisterPage() {
     return () => window.clearTimeout(id);
   }, [resendTimer]);
 
-  const passwordStrength = (() => {
-    if (!password) return { label: "", tone: "" };
-    let score = 0;
-    if (password.length >= 8) score++;
-    if (/[A-Z]/.test(password)) score++;
-    if (/[0-9]/.test(password)) score++;
-    if (/[^A-Za-z0-9]/.test(password)) score++;
-    if (score <= 1) return { label: "Weak", tone: "text-error" };
-    if (score <= 2) return { label: "Fair", tone: "text-warning" };
-    return { label: "Strong", tone: "text-success" };
-  })();
+  const passwordStrength = getPasswordStrength(password);
 
-  const issueMockOtp = () => {
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    setMockOtp(code);
+  const sendSupabasePhoneOtp = async () => {
+    const e164 = normalizeIndianPhoneE164(mobile);
+    if (!e164) {
+      setError("Enter a valid 10-digit Indian mobile number starting with 6–9.");
+      return false;
+    }
+    const supabase = createSupabaseBrowserClient();
+    const { error: otpError } = await supabase.auth.signInWithOtp({
+      phone: e164,
+    });
+    if (otpError) {
+      setError(formatAuthErrorMessage(otpError));
+      return false;
+    }
+    setOtpSent(true);
     setOtpInput("");
-    setOtpVerified(false);
-    setResendTimer(30);
+    setResendTimer(60);
+    setVerificationNotice(
+      otpMode === "test"
+        ? "Test OTP mode active: no real SMS was sent. Enter the fixed code configured for this test number in Supabase Auth."
+        : "A 6-digit verification code has been sent to your mobile number."
+    );
+    return true;
   };
 
-  const handleStep1Next = (e: React.FormEvent) => {
+  const handleStep1Next = async (e: React.FormEvent) => {
     e.preventDefault();
-    const digits = mobile.replace(/\D/g, "");
-    const indianTen = digits.length === 12 && digits.startsWith("91")
-      ? digits.slice(2)
-      : digits;
+    if (isSubmitting) return;
 
+    const e164 = normalizeIndianPhoneE164(mobile);
     if (fullName.trim().length < 2) {
       setError("Enter your full name (at least 2 characters).");
       return;
     }
-    if (!/^[6-9]\d{9}$/.test(indianTen)) {
+    if (!e164) {
       setError("Enter a valid 10-digit Indian mobile number starting with 6–9.");
       return;
     }
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Enter a valid email address or leave email blank.");
-      return;
-    }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Password and confirm password do not match.");
+
+    if (authMethod === "email") {
+      if (!isValidEmail(email)) {
+        setError("Enter a valid email address for email & password signup.");
+        return;
+      }
+      const pwError = validatePassword(password);
+      if (pwError) {
+        setError(pwError);
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("Password and confirm password do not match.");
+        return;
+      }
+
+      setError("");
+      setVerificationNotice("");
+      setIsSubmitting(true);
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: normalizeEmail(email),
+          password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth/confirm?next=/auth/customer/register`,
+          },
+        });
+        if (signUpError) {
+          setError(formatAuthErrorMessage(signUpError));
+          return;
+        }
+        setPassword("");
+        setConfirmPassword("");
+        if (data.session) {
+          setOtpVerified(true);
+          setAwaitingEmailConfirm(false);
+          setVerificationNotice("Email verified and session created.");
+          setStep(3);
+        } else {
+          setAwaitingEmailConfirm(true);
+          setVerificationNotice(
+            "Confirmation email sent via Supabase Auth. Click the link in your inbox, then verify below to continue."
+          );
+          setStep(2);
+        }
+      } catch (err) {
+        setError(formatAuthErrorMessage(err));
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
     setError("");
-    if (!mockOtp) issueMockOtp();
-    setStep(2);
+    setVerificationNotice("");
+    setIsSubmitting(true);
+    try {
+      const ok = await sendSupabasePhoneOtp();
+      if (ok) setStep(2);
+    } catch (err) {
+      setError(formatAuthErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleStep2Verify = (e: React.FormEvent) => {
+  const handleStep2Verify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(otpInput.trim())) {
+    if (isSubmitting) return;
+
+    if (authMethod === "email") {
+      setError("");
+      setIsSubmitting(true);
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const { data } = await supabase.auth.getUser();
+        if (!data.user || !data.user.email_confirmed_at) {
+          setError(
+            "Your email is not confirmed yet. Please open the confirmation link sent to your inbox, then try again."
+          );
+          return;
+        }
+        setOtpVerified(true);
+        setAwaitingEmailConfirm(false);
+        setStep(3);
+      } catch (err) {
+        setError(formatAuthErrorMessage(err));
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    const e164 = normalizeIndianPhoneE164(mobile);
+    if (!e164) {
+      setError("Invalid Indian mobile number.");
+      return;
+    }
+    if (!isValidOtpCode(otpInput)) {
       setError("Enter the 6-digit verification code.");
       return;
     }
-    if (otpInput.trim() !== mockOtp) {
-      setError("Incorrect verification code. Please check and retry.");
-      return;
-    }
+
     setError("");
-    setOtpVerified(true);
-    setStep(3);
+    setIsSubmitting(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error: verifyError } = await supabase.auth.verifyOtp({
+        phone: e164,
+        token: otpInput.trim(),
+        type: "sms",
+      });
+      if (verifyError) {
+        setError(formatAuthErrorMessage(verifyError));
+        return;
+      }
+      setOtpVerified(true);
+      setOtpInput("");
+      setStep(3);
+    } catch (err) {
+      setError(formatAuthErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleStep3Next = (e: React.FormEvent) => {
@@ -155,7 +272,7 @@ export default function CustomerRegisterPage() {
       setError("Complete all required address fields.");
       return;
     }
-    if (!/^\d{6}$/.test(pinCode.trim())) {
+    if (!isValidPinCode(pinCode)) {
       setError("Enter a valid 6-digit Indian PIN code.");
       return;
     }
@@ -202,7 +319,7 @@ export default function CustomerRegisterPage() {
     );
   };
 
-  const handleCompleteRegistration = (overrideLoc?: GeoLocationInfo) => {
+  const handleCompleteRegistration = async (overrideLoc?: GeoLocationInfo) => {
     if (isSubmitting) return;
     setError("");
     setIsSubmitting(true);
@@ -217,38 +334,48 @@ export default function CustomerRegisterPage() {
           source: locationMode === "skipped" ? "skipped" : "manual",
         };
 
-      const digits = mobile.replace(/\D/g, "").slice(-10);
-      const formattedMobile = `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
-
-      const created = registerCustomer({
-        fullName,
-        mobile: formattedMobile,
-        email: email.trim() || undefined,
-        address: {
-          houseNumber: houseNumber.trim(),
-          street: street.trim(),
-          area: area.trim(),
-          landmark: landmark.trim() || undefined,
-          city: city.trim(),
-          state: stateName.trim(),
-          pinCode: pinCode.trim(),
-          addressType,
-        },
-        location: finalLoc,
+      const res = await fetch("/api/auth/provision/customer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          phone: normalizeIndianPhoneE164(mobile) ?? undefined,
+          address: {
+            houseNumber: houseNumber.trim(),
+            street: street.trim(),
+            area: area.trim(),
+            landmark: landmark.trim() || undefined,
+            city: city.trim(),
+            state: stateName.trim(),
+            pinCode: pinCode.trim(),
+            addressType,
+          },
+          location: finalLoc,
+        }),
       });
 
-      // Clear sensitive password/OTP from memory immediately
+      const data = (await res.json()) as {
+        account?: AuthenticatedAccount;
+        error?: string;
+      };
+
+      if (!res.ok || !data.account?.customer) {
+        setError(data.error ?? "Could not complete customer provisioning.");
+        return;
+      }
+
       setPassword("");
       setConfirmPassword("");
-      setMockOtp("");
       setOtpInput("");
 
-      setCreatedCustomerId(created.id);
-      setIsSubmitting(false);
+      syncAuthenticatedAccount(data.account, "customer");
+      setCreatedCustomerId(data.account.customer.customerCode);
       setStep(5);
-    } catch {
+    } catch (err) {
+      setError(formatAuthErrorMessage(err));
+    } finally {
       setIsSubmitting(false);
-      setError("Could not complete registration. Please try again.");
     }
   };
 
@@ -325,6 +452,37 @@ export default function CustomerRegisterPage() {
                 Create your Customer account to browse nearby kiranas and compare
                 prices.
               </p>
+            </div>
+
+            <div className="grid grid-cols-2 rounded bg-surface-container p-1 border border-outline-variant">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMethod("email");
+                  setError("");
+                }}
+                className={`min-h-[44px] py-gutter-xs rounded font-label text-label-md ${
+                  authMethod === "email"
+                    ? "bg-surface text-primary border border-outline-variant"
+                    : "text-on-surface-variant"
+                }`}
+              >
+                Email &amp; Password
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMethod("phone");
+                  setError("");
+                }}
+                className={`min-h-[44px] py-gutter-xs rounded font-label text-label-md ${
+                  authMethod === "phone"
+                    ? "bg-surface text-primary border border-outline-variant"
+                    : "text-on-surface-variant"
+                }`}
+              >
+                Mobile OTP ({otpMode === "test" ? "Test" : "SMS"})
+              </button>
             </div>
 
             <label className="flex flex-col gap-gutter-xs">
@@ -445,15 +603,20 @@ export default function CustomerRegisterPage() {
               </Link>
               <button
                 type="submit"
-                className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                disabled={isSubmitting}
+                className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-60"
               >
-                Continue to Mobile Verification
+                {isSubmitting
+                  ? "Submitting..."
+                  : authMethod === "email"
+                    ? "Continue to Email Verification"
+                    : "Continue to Mobile Verification"}
               </button>
             </div>
           </form>
         )}
 
-        {/* Step 2: Mobile Verification */}
+        {/* Step 2: Real Supabase Auth Verification */}
         {step === 2 && (
           <form
             onSubmit={handleStep2Verify}
@@ -462,62 +625,83 @@ export default function CustomerRegisterPage() {
           >
             <div>
               <h1 className="font-headline text-headline-md text-on-surface">
-                Verify Mobile Number
+                {authMethod === "email"
+                  ? "Verify Your Email Address"
+                  : "Verify Mobile Number"}
               </h1>
               <p className="font-body text-body-md text-on-surface-variant">
-                Verifying{" "}
-                <span className="font-mono text-on-surface">{mobile}</span>{" "}
-                (Development-only mock OTP flow — real SMS delivery is not
-                active).
+                {authMethod === "email" ? (
+                  <>
+                    A confirmation email was sent to{" "}
+                    <span className="font-mono text-on-surface">
+                      {normalizeEmail(email)}
+                    </span>
+                    . Unverified emails are not accepted as verified.
+                  </>
+                ) : (
+                  <>
+                    Verifying{" "}
+                    <span className="font-mono text-on-surface">
+                      {formatIndianPhoneDisplay(mobile)}
+                    </span>{" "}
+                    via Supabase Auth ({otpMode === "test" ? "Test OTP Mode — no real SMS sent" : "SMS OTP"}).
+                  </>
+                )}
               </p>
             </div>
 
-            <div className="rounded bg-accent-container border border-outline-variant p-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
-              <span className="font-body text-body-sm text-on-accent-container">
-                Development simulation code:{" "}
-                <strong className="font-mono">{mockOtp}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => setOtpInput(mockOtp)}
-                className="font-label text-label-sm text-on-accent-container underline"
+            {verificationNotice && (
+              <div
+                role="status"
+                className="rounded bg-surface-container border border-outline-variant p-gutter-md font-body text-body-sm text-on-surface-variant"
               >
-                Fill OTP
-              </button>
-            </div>
-
-            <label className="flex flex-col gap-gutter-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-label text-label-md text-on-surface">
-                  Enter 6-digit OTP
-                </span>
-                <button
-                  type="button"
-                  disabled={resendTimer > 0}
-                  onClick={issueMockOtp}
-                  className="font-label text-label-sm text-primary hover:underline disabled:text-on-surface-variant disabled:no-underline"
-                >
-                  {resendTimer > 0
-                    ? `Resend OTP in ${resendTimer}s`
-                    : "Resend OTP"}
-                </button>
+                {verificationNotice}
               </div>
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                enterKeyHint="done"
-                maxLength={6}
-                value={otpInput}
-                onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
-                placeholder="6-digit code"
-                className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-base md:text-mono-md text-on-surface tracking-widest focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-            </label>
+            )}
+
+            {authMethod === "phone" && (
+              <label className="flex flex-col gap-gutter-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-label text-label-md text-on-surface">
+                    Enter 6-digit OTP
+                  </span>
+                  <button
+                    type="button"
+                    disabled={resendTimer > 0 || isSubmitting}
+                    onClick={() => void sendSupabasePhoneOtp()}
+                    className="font-label text-label-sm text-primary hover:underline disabled:text-on-surface-variant disabled:no-underline"
+                  >
+                    {resendTimer > 0
+                      ? `Resend OTP in ${resendTimer}s`
+                      : otpSent
+                        ? "Resend OTP"
+                        : "Send OTP"}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  enterKeyHint="done"
+                  maxLength={6}
+                  value={otpInput}
+                  onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
+                  placeholder="6-digit code"
+                  className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-base md:text-mono-md text-on-surface tracking-widest focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </label>
+            )}
+
+            {awaitingEmailConfirm && authMethod === "email" && (
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Once you click the confirmation link in your email, press{" "}
+                <strong>I&apos;ve Verified My Email</strong> below to continue.
+              </p>
+            )}
 
             {otpVerified && (
               <p className="font-label text-label-sm text-success">
-                Mobile number verified.
+                Account verified.
               </p>
             )}
 
@@ -536,13 +720,18 @@ export default function CustomerRegisterPage() {
                 }}
                 className="min-h-[44px] px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
               >
-                Change mobile number
+                Back to Details
               </button>
               <button
                 type="submit"
-                className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                disabled={isSubmitting}
+                className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-60"
               >
-                Verify &amp; Continue
+                {isSubmitting
+                  ? "Checking..."
+                  : authMethod === "email"
+                    ? "I've Verified My Email"
+                    : "Verify & Continue"}
               </button>
             </div>
           </form>

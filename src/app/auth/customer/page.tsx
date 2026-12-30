@@ -53,7 +53,7 @@ export default function CustomerAuthChoicePage() {
                     Login to Existing Account
                   </span>
                   <span className="font-body text-body-sm opacity-90">
-                    Use mobile, email, password, or mock OTP
+                    Use email/password or mobile OTP via Supabase Auth
                   </span>
                 </div>
               </div>

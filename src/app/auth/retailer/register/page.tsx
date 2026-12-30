@@ -15,6 +15,15 @@ import {
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { RoleGuard } from "@/components/ui/RoleGuard";
 import { useStore } from "@/context/StoreContext";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getPhoneOtpMode } from "@/lib/supabase/config";
+import type { AuthenticatedAccount } from "@/lib/auth/types";
+import {
+  formatAuthErrorMessage,
+  isValidOtpCode,
+  normalizeEmail,
+  normalizeIndianPhoneE164,
+} from "@/lib/auth/validation";
 import { BusinessType, ShopPhoto } from "@/types";
 
 const SHOP_TYPE_OPTIONS = [
@@ -68,7 +77,8 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp"];
 
 export default function RetailerRegisterPage() {
-  const { registerRetailer } = useStore();
+  const { syncAuthenticatedAccount } = useStore();
+  const otpMode = getPhoneOtpMode();
   const [step, setStep] = useState<number>(1);
   const [error, setError] = useState("");
 
@@ -144,12 +154,13 @@ export default function RetailerRegisterPage() {
   const [minOrderAmount, setMinOrderAmount] = useState("100");
   const [deliveryRadiusKm, setDeliveryRadiusKm] = useState("3");
   const [deliveryCharge, setDeliveryCharge] = useState("20");
-  const [pickupAvailable, setPickupAvailable] = useState(true);
 
-  // Step 7: Mobile Verification & Submission
-  const [mockOtp, setMockOtp] = useState("");
+  // Step 7: Real Supabase Auth Verification & Submission
+  const [verifyMethod, setVerifyMethod] = useState<"email" | "phone">("email");
   const [otpInput, setOtpInput] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
+  const [authNotice, setAuthNotice] = useState("");
   const [resendSeconds, setResendSeconds] = useState(0);
   const [confirmAccurate, setConfirmAccurate] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -258,12 +269,89 @@ export default function RetailerRegisterPage() {
     (p): p is ShopPhoto => Boolean(p)
   );
 
-  const issueOtp = () => {
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    setMockOtp(code);
+  const startSupabaseAuth = async () => {
+    setError("");
+    setAuthNotice("");
+    const supabase = createSupabaseBrowserClient();
+
+    if (verifyMethod === "email") {
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: normalizeEmail(email),
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/confirm?next=/auth/retailer/register`,
+        },
+      });
+      if (signUpError) {
+        setError(formatAuthErrorMessage(signUpError));
+        return;
+      }
+      if (data.session) {
+        setOtpVerified(true);
+        setAuthNotice("Email verified and session active.");
+      } else {
+        setAuthNotice(
+          "Confirmation email sent via Supabase Auth. Click the link in your inbox, then tap 'Check Verification'."
+        );
+      }
+      setResendSeconds(60);
+      return;
+    }
+
+    const e164 = normalizeIndianPhoneE164(mobile);
+    if (!e164) {
+      setError("Enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+    const { error: otpError } = await supabase.auth.signInWithOtp({
+      phone: e164,
+    });
+    if (otpError) {
+      setError(formatAuthErrorMessage(otpError));
+      return;
+    }
+    setOtpSent(true);
+    setResendSeconds(60);
+    setAuthNotice(
+      otpMode === "test"
+        ? "Test OTP mode active: no real SMS was sent. Use the fixed OTP configured in Supabase Auth."
+        : "A 6-digit verification code has been sent to your mobile number."
+    );
+  };
+
+  const checkRetailerVerification = async () => {
+    setError("");
+    const supabase = createSupabaseBrowserClient();
+    if (verifyMethod === "email") {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user || !data.user.email_confirmed_at) {
+        setError(
+          "Email not confirmed yet. Open the confirmation email sent to your inbox, then try again."
+        );
+        return;
+      }
+      setOtpVerified(true);
+      setAuthNotice("Email verified.");
+      return;
+    }
+
+    const e164 = normalizeIndianPhoneE164(mobile);
+    if (!e164 || !isValidOtpCode(otpInput)) {
+      setError("Enter a valid 6-digit OTP code.");
+      return;
+    }
+    const { error: verifyError } = await supabase.auth.verifyOtp({
+      phone: e164,
+      token: otpInput.trim(),
+      type: "sms",
+    });
+    if (verifyError) {
+      setError(formatAuthErrorMessage(verifyError));
+      return;
+    }
+    setOtpVerified(true);
     setOtpInput("");
-    setOtpVerified(false);
-    setResendSeconds(30);
+    setAuthNotice("Mobile number verified.");
   };
 
   const handleLocateOnMap = () => {
@@ -391,17 +479,16 @@ export default function RetailerRegisterPage() {
         setError("Enable at least In-store Pickup or Home Delivery.");
         return;
       }
-      if (!mockOtp) issueOtp();
     }
 
     setStep((s) => Math.min(8, s + 1));
   };
 
-  const handleFinalSubmit = (e: React.FormEvent) => {
+  const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
     if (!otpVerified) {
-      setError("Verify your registered mobile number with the 6-digit OTP first.");
+      setError("Complete email or mobile OTP verification first.");
       return;
     }
     if (!confirmAccurate || !agreeTerms || !agreePrivacy) {
@@ -411,64 +498,82 @@ export default function RetailerRegisterPage() {
     setError("");
     setIsSubmitting(true);
 
-    const digits = mobile.replace(/\D/g, "").slice(-10);
-    const formattedMobile = `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
+    const businessTypeMap = {
+      "Sole Proprietorship": "SOLE_PROPRIETORSHIP",
+      Partnership: "PARTNERSHIP",
+      "Private Limited": "PRIVATE_LIMITED",
+      Other: "OTHER",
+    } as const;
 
-    const result = registerRetailer({
-      ownerName,
-      mobile: formattedMobile,
-      email,
-      alternatePhone,
-      shopName,
-      shopDescription,
-      shopTypes,
-      establishedYear,
-      contactPhone,
-      contactEmail,
-      address: {
-        shopNumber: shopNumber.trim(),
-        street: street.trim(),
-        locality: locality.trim(),
-        area: area.trim(),
-        landmark: landmark.trim(),
-        city: city.trim(),
-        state: stateName.trim(),
-        pinCode: pinCode.trim(),
-      },
-      coordinates: coords,
-      logoUrl,
-      photos: uploadedPhotosList,
-      gstin,
-      businessRegNumber,
-      pan,
-      businessType,
-      fssaiNumber,
-      operatingHours,
-      offeredCategories,
-      services: {
-        inStorePickup,
-        homeDelivery,
-        sameDayDelivery,
-        scheduledDelivery,
-      },
-      minOrderAmount: Math.max(0, Number(minOrderAmount) || 0),
-      deliveryRadiusKm: Math.max(0, Number(deliveryRadiusKm) || 0),
-      deliveryCharge: Math.max(0, Number(deliveryCharge) || 0),
-      pickupAvailable,
-    });
+    try {
+      const res = await fetch("/api/auth/provision/retailer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          ownerName,
+          mobile,
+          email,
+          alternatePhone,
+          shopName,
+          shopDescription,
+          shopTypes,
+          establishedYear: establishedYear ? Number(establishedYear) : undefined,
+          contactPhone,
+          contactEmail,
+          address: {
+            shopNumber: shopNumber.trim(),
+            street: street.trim(),
+            locality: locality.trim(),
+            area: area.trim(),
+            landmark: landmark.trim(),
+            city: city.trim(),
+            state: stateName.trim(),
+            pinCode: pinCode.trim(),
+          },
+          coordinates: coords,
+          gstin,
+          businessRegNumber,
+          pan,
+          fssaiNumber,
+          businessType: businessTypeMap[businessType],
+          operatingHoursLabel: operatingHours,
+          weeklyClosingDay,
+          inStorePickup,
+          homeDelivery,
+          sameDayDelivery,
+          scheduledDelivery,
+          minOrderPaise: Math.max(0, Math.round((Number(minOrderAmount) || 0) * 100)),
+          deliveryRadiusKm: Math.max(0, Number(deliveryRadiusKm) || 0),
+          deliveryChargePaise: Math.max(0, Math.round((Number(deliveryCharge) || 0) * 100)),
+        }),
+      });
 
-    // Clear password/OTP immediately
-    setPassword("");
-    setConfirmPassword("");
-    setMockOtp("");
-    setOtpInput("");
+      const data = (await res.json()) as {
+        account?: AuthenticatedAccount;
+        error?: string;
+      };
 
-    setCreatedIds({
-      retailerId: result.retailer.id,
-      shopId: result.store.id,
-    });
-    setIsSubmitting(false);
-    setStep(8);
+      if (!res.ok || !data.account?.retailer || !data.account.retailer.stores[0]) {
+        setError(data.error ?? "Unable to submit retailer registration.");
+        return;
+      }
+
+      setPassword("");
+      setConfirmPassword("");
+      setOtpInput("");
+
+      syncAuthenticatedAccount(data.account, "retailer");
+      setCreatedIds({
+        retailerId: data.account.retailer.retailerCode,
+        shopId: data.account.retailer.stores[0].storeCode,
+      });
+      setStep(8);
+    } catch (err) {
+      setError(formatAuthErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -1329,10 +1434,7 @@ export default function RetailerRegisterPage() {
                     {
                       label: "In-store Pickup",
                       checked: inStorePickup,
-                      set: (v: boolean) => {
-                        setInStorePickup(v);
-                        setPickupAvailable(v);
-                      },
+                      set: setInStorePickup,
                     },
                     {
                       label: "Home Delivery",
@@ -1429,68 +1531,111 @@ export default function RetailerRegisterPage() {
               <div className="rounded-md bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <span className="font-label text-label-md text-on-surface">
-                    Verify Owner Mobile ({mobile}) · Development-only mock OTP
+                    Verify Account via Supabase Auth ({otpMode === "test" ? "Test OTP Mode" : "Live SMS"})
                   </span>
                   <button
                     type="button"
                     disabled={resendSeconds > 0}
-                    onClick={issueOtp}
+                    onClick={() => void startSupabaseAuth()}
                     className="font-label text-label-sm text-primary hover:underline disabled:text-on-surface-variant"
                   >
                     {resendSeconds > 0
                       ? `Resend in ${resendSeconds}s`
-                      : "Generate new OTP"}
+                      : verifyMethod === "email"
+                        ? "Send Confirmation Email"
+                        : otpSent
+                          ? "Resend OTP"
+                          : "Send OTP"}
                   </button>
                 </div>
 
                 {!otpVerified ? (
                   <>
-                    <div className="rounded bg-accent-container border border-outline-variant p-gutter-sm flex items-center justify-between gap-gutter-sm">
-                      <span className="font-body text-body-sm text-on-accent-container">
-                        Dev mock OTP (no real SMS sent):{" "}
-                        <strong className="font-mono">{mockOtp}</strong>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setOtpInput(mockOtp)}
-                        className="font-label text-label-sm text-on-accent-container underline"
-                      >
-                        Auto-fill
-                      </button>
-                    </div>
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={6}
-                        value={otpInput}
-                        onChange={(e) =>
-                          setOtpInput(e.target.value.replace(/\D/g, ""))
-                        }
-                        placeholder="Enter 6-digit OTP"
-                        className="flex-1 min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-base md:text-mono-md text-on-surface tracking-widest"
-                      />
+                    <div className="grid grid-cols-2 rounded bg-surface-container p-1 border border-outline-variant">
                       <button
                         type="button"
                         onClick={() => {
-                          if (otpInput.trim() !== mockOtp) {
-                            setError("Incorrect 6-digit OTP code.");
-                            return;
-                          }
+                          setVerifyMethod("email");
                           setError("");
-                          setOtpVerified(true);
+                          setAuthNotice("");
                         }}
-                        className="min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md shrink-0"
+                        className={`min-h-[40px] rounded font-label text-label-sm ${
+                          verifyMethod === "email"
+                            ? "bg-surface text-primary border border-outline-variant"
+                            : "text-on-surface-variant"
+                        }`}
                       >
-                        Verify OTP
+                        Email Verification
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVerifyMethod("phone");
+                          setError("");
+                          setAuthNotice("");
+                        }}
+                        className={`min-h-[40px] rounded font-label text-label-sm ${
+                          verifyMethod === "phone"
+                            ? "bg-surface text-primary border border-outline-variant"
+                            : "text-on-surface-variant"
+                        }`}
+                      >
+                        Mobile OTP ({otpMode === "test" ? "Test" : "SMS"})
                       </button>
                     </div>
+
+                    {authNotice && (
+                      <div role="status" className="rounded bg-surface-container border border-outline-variant p-gutter-sm font-body text-body-sm text-on-surface-variant">
+                        {authNotice}
+                      </div>
+                    )}
+
+                    {verifyMethod === "email" ? (
+                      <div className="flex flex-wrap gap-gutter-sm">
+                        <button
+                          type="button"
+                          onClick={() => void startSupabaseAuth()}
+                          disabled={resendSeconds > 0}
+                          className="min-h-[44px] px-gutter-lg py-gutter-sm rounded border border-primary text-primary font-label text-label-md disabled:opacity-60"
+                        >
+                          Send Email Link
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void checkRetailerVerification()}
+                          className="min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md"
+                        >
+                          Check Verification
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          maxLength={6}
+                          value={otpInput}
+                          onChange={(e) =>
+                            setOtpInput(e.target.value.replace(/\D/g, ""))
+                          }
+                          placeholder="Enter 6-digit OTP"
+                          className="flex-1 min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-base md:text-mono-md text-on-surface tracking-widest"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void checkRetailerVerification()}
+                          className="min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md shrink-0"
+                        >
+                          Verify OTP
+                        </button>
+                      </div>
+                    )}
                   </>
                 ) : (
                   <div className="flex items-center gap-gutter-xs text-success font-label text-label-md">
                     <CheckCircle2 className="w-[18px] h-[18px]" strokeWidth={2} aria-hidden="true" />
-                    <span>Mobile number verified</span>
+                    <span>Account verified with Supabase Auth</span>
                   </div>
                 )}
               </div>

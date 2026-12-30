@@ -8,6 +8,9 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import type { AuthenticatedAccount } from "@/lib/auth/types";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   compareBasketAcrossStores,
   computeSplitBasketSuggestion,
@@ -210,6 +213,11 @@ interface StoreContextValue {
   toggleLanguage: () => void;
 
   // Auth Actions
+  authenticatedAccount: AuthenticatedAccount | null;
+  syncAuthenticatedAccount: (
+    account: AuthenticatedAccount | null,
+    preferredRole?: UserRole
+  ) => void;
   loginCustomer: (identifier: string, rememberMe?: boolean) => Customer;
   registerCustomer: (payload: CustomerRegistrationPayload) => Customer;
   loginRetailer: (identifier: string, rememberMe?: boolean) => Retailer | null;
@@ -366,6 +374,8 @@ function getInitials(name: string): string {
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(DEFAULT_PERSISTED);
+  const [authenticatedAccount, setAuthenticatedAccount] =
+    useState<AuthenticatedAccount | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
   const [pendingSplash, setPendingSplash] = useState<{ role: UserRole } | null>(null);
@@ -374,7 +384,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setPendingSplash(null);
   }, []);
 
-  // Hydrate safely from localStorage on client mount
+  // Never trust localStorage `session` as an authentication boundary when Supabase Auth is active.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
@@ -383,7 +393,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const parsed = JSON.parse(raw) as Partial<PersistedState>;
           setState((prev) => ({
             ...prev,
-            session: parsed.session ?? prev.session,
+            session: isSupabaseConfigured()
+              ? prev.session
+              : (parsed.session ?? prev.session),
             customers: parsed.customers ?? prev.customers,
             retailers: parsed.retailers ?? prev.retailers,
             stores: parsed.stores ?? prev.stores,
@@ -970,7 +982,159 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [state.lastRetailerNumber, state.lastShopNumber]
   );
 
+  const syncAuthenticatedAccount = useCallback(
+    (account: AuthenticatedAccount | null, preferredRole?: UserRole) => {
+      setAuthenticatedAccount(account);
+      if (!account) {
+        setState((prev) => ({
+          ...prev,
+          session: {
+            role: null,
+            customerId: null,
+            retailerId: null,
+            shopId: null,
+            rememberMe: false,
+          },
+        }));
+        return;
+      }
+
+      const activeRole: UserRole | null =
+        preferredRole && account.roles.includes(preferredRole)
+          ? preferredRole
+          : account.roles.includes("retailer") && !account.roles.includes("customer")
+            ? "retailer"
+            : account.roles.includes("customer")
+              ? "customer"
+              : account.roles.includes("retailer")
+                ? "retailer"
+                : null;
+
+      setState((prev) => {
+        let nextCustomers = prev.customers;
+        let customerId: string | null = null;
+        if (account.customer) {
+          customerId = account.customer.customerCode;
+          const exists = prev.customers.some((c) => c.id === customerId);
+          if (!exists) {
+            const newCustomer: Customer = {
+              id: customerId,
+              fullName: account.customer.fullName,
+              initials: getInitials(account.customer.fullName),
+              mobile: account.phone ?? "",
+              email: account.email ?? undefined,
+              preferredLanguage: "en",
+              addresses: [],
+              location: account.customer.locationLabel
+                ? {
+                    label: account.customer.locationLabel,
+                    area: account.customer.locationArea ?? "",
+                    city: account.customer.locationCity ?? "",
+                    pinCode: account.customer.locationPin ?? "",
+                    source: "manual",
+                  }
+                : undefined,
+              favouriteStoreIds: [],
+              savedProductIds: [],
+              createdAtLabel: "Verified account",
+            };
+            nextCustomers = [newCustomer, ...prev.customers];
+          }
+        }
+
+        let nextRetailers = prev.retailers;
+        let nextStores = prev.stores;
+        let retailerId: string | null = null;
+        let shopId: string | null = null;
+        if (account.retailer) {
+          retailerId = account.retailer.retailerCode;
+          const firstStore = account.retailer.stores[0];
+          shopId = firstStore?.storeCode ?? null;
+          const statusLabelMap = {
+            PENDING_VERIFICATION: "Pending Verification",
+            UNDER_REVIEW: "Under Review",
+            APPROVED: "Approved",
+            REJECTED: "Rejected",
+            ADDITIONAL_INFO_REQUIRED: "Additional Information Required",
+          } as const;
+          if (!prev.retailers.some((r) => r.id === retailerId) && shopId) {
+            nextRetailers = [
+              {
+                id: retailerId,
+                shopId,
+                ownerName: account.retailer.ownerName,
+                mobile: account.phone ?? "",
+                email: account.email ?? "",
+                applicationStatus: statusLabelMap[account.retailer.applicationStatus],
+                submittedAtLabel: "Verified account",
+              },
+              ...prev.retailers,
+            ];
+          }
+          if (firstStore && !prev.stores.some((s) => s.id === firstStore.storeCode)) {
+            nextStores = [
+              {
+                ...prev.stores[0],
+                id: firstStore.storeCode,
+                retailerId,
+                name: firstStore.name,
+                shortName: firstStore.name.split(" ").slice(0, 2).join(" "),
+                approvalStatus: statusLabelMap[firstStore.approvalStatus],
+                isOpen: firstStore.isOpen,
+                isMockSeed: false,
+              },
+              ...prev.stores,
+            ];
+          }
+        }
+
+        return {
+          ...prev,
+          customers: nextCustomers,
+          retailers: nextRetailers,
+          stores: nextStores,
+          session: {
+            role: activeRole,
+            customerId: activeRole === "customer" ? customerId : null,
+            retailerId: activeRole === "retailer" ? retailerId : null,
+            shopId: activeRole === "retailer" ? shopId : null,
+            rememberMe: true,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  // Hydrate server-verified Supabase Auth session on client mount
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let active = true;
+    fetch("/api/auth/me", { credentials: "include" })
+      .then(async (res) => {
+        if (!active) return;
+        if (res.ok) {
+          const data = (await res.json()) as {
+            authenticated?: boolean;
+            account?: AuthenticatedAccount | null;
+          };
+          if (data.authenticated && data.account) {
+            syncAuthenticatedAccount(data.account);
+            return;
+          }
+        }
+        syncAuthenticatedAccount(null);
+      })
+      .catch(() => {
+        if (active) syncAuthenticatedAccount(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [syncAuthenticatedAccount]);
+
   const logout = useCallback(() => {
+    setAuthenticatedAccount(null);
     setState((prev) => ({
       ...prev,
       session: {
@@ -981,6 +1145,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         rememberMe: false,
       },
     }));
+    if (isSupabaseConfigured()) {
+      void fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => undefined);
+      try {
+        const supabase = createSupabaseBrowserClient();
+        void supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+      } catch {
+        // Ignore client cleanup errors if public env missing
+      }
+    }
   }, []);
 
   // --- Customer Actions ---
@@ -2274,6 +2450,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setVoiceModalOpen,
     setLanguage,
     toggleLanguage,
+    authenticatedAccount,
+    syncAuthenticatedAccount,
     loginCustomer,
     registerCustomer,
     loginRetailer,
