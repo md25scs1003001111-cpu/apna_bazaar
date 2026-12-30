@@ -283,7 +283,13 @@ export default function CustomerRegisterPage() {
       try {
         const supabase = createSupabaseBrowserClient();
         const { data } = await supabase.auth.getUser();
-        if (!data.user || !data.user.email_confirmed_at) {
+        if (!data.user) {
+          setError(
+            "No verified session was found in this browser yet. If you already clicked the confirmation link (for example in an email app or another tab), tap 'Already Confirmed? Sign In' below to continue."
+          );
+          return;
+        }
+        if (!data.user.email_confirmed_at) {
           setError(
             "Your email is not confirmed yet. Please open the confirmation link sent to your inbox, then try again."
           );
@@ -771,10 +777,48 @@ export default function CustomerRegisterPage() {
             )}
 
             {awaitingEmailConfirm && authMethod === "email" && (
-              <p className="font-body text-body-sm text-on-surface-variant">
-                Once you click the confirmation link in your email, press{" "}
-                <strong>I&apos;ve Verified My Email</strong> below to continue.
-              </p>
+              <div className="flex flex-col gap-2">
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Once you click the confirmation link in your email, press{" "}
+                  <strong>I&apos;ve Verified My Email</strong> below to continue.
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={resendTimer > 0 || isSubmitting}
+                    onClick={async () => {
+                      const cleanEmail = normalizeEmail(email);
+                      if (!isValidEmail(cleanEmail)) return;
+                      setError("");
+                      const supabase = createSupabaseBrowserClient();
+                      const { error: resendErr } = await supabase.auth.resend({
+                        type: "signup",
+                        email: cleanEmail,
+                        options: {
+                          emailRedirectTo: `${window.location.origin}/auth/confirm?next=/auth/customer/register`,
+                        },
+                      });
+                      if (resendErr) {
+                        setError(formatAuthErrorMessage(resendErr));
+                        return;
+                      }
+                      setResendTimer(60);
+                      setVerificationNotice("Fresh confirmation email sent.");
+                    }}
+                    className="font-label text-label-sm text-primary hover:underline disabled:text-on-surface-variant disabled:no-underline"
+                  >
+                    {resendTimer > 0
+                      ? `Resend email in ${resendTimer}s`
+                      : "Resend confirmation email"}
+                  </button>
+                  <Link
+                    href="/auth/customer/login"
+                    className="font-label text-label-sm text-primary hover:underline"
+                  >
+                    Already Confirmed? Sign In
+                  </Link>
+                </div>
+              </div>
             )}
 
             {otpVerified && (

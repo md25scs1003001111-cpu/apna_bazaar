@@ -4,10 +4,25 @@ import { isSupabaseConfigured } from "./config";
 
 /**
  * Refreshes Supabase cookie-backed auth sessions inside Next.js 16 `src/proxy.ts`.
- * Authoritative RBAC checks still happen in Server Components and Route Handlers
- * using `supabase.auth.getUser()` + PostgreSQL `user_roles`.
+ * Also forwards Supabase Auth callback parameters (`code`, `token_hash`, `error_code`)
+ * that land on `/` (Site URL fallback) directly to `/auth/confirm` so confirmation
+ * links are never silently dropped on the portal homepage.
  */
 export async function updateSession(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+
+  if (
+    pathname === "/" &&
+    (searchParams.has("code") ||
+      (searchParams.has("token_hash") && searchParams.has("type")) ||
+      searchParams.has("error_code") ||
+      searchParams.has("error"))
+  ) {
+    const confirmUrl = request.nextUrl.clone();
+    confirmUrl.pathname = "/auth/confirm";
+    return NextResponse.redirect(confirmUrl);
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   if (!isSupabaseConfigured()) {
@@ -45,7 +60,6 @@ export async function updateSession(request: NextRequest) {
   // subtle token-refresh desynchronization.
   const { data } = await supabase.auth.getClaims();
   const hasClaims = Boolean(data?.claims?.sub);
-  const { pathname } = request.nextUrl;
 
   // Optimistic redirect for unauthenticated access to `/admin`.
   // Real admin role verification still executes server-side on the route & API.

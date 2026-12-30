@@ -40,12 +40,21 @@ function CustomerLoginContent() {
   const [otpInput, setOtpInput] = useState("");
   const [resendSeconds, setResendSeconds] = useState(0);
 
+  const initialAuthError = searchParams.get("authError");
   const [error, setError] = useState(
-    searchParams.get("authError") === "confirmation_failed"
-      ? "Email confirmation link is invalid or expired. Please request a new link or sign in."
+    initialAuthError === "link_expired"
+      ? "This confirmation link has already been used or has expired. If you already clicked it, try signing in below — otherwise request a new confirmation email."
+      : initialAuthError === "pkce_mismatch"
+        ? "Your email was opened in a different browser or tab than where you signed up. Please sign in below with your email and password to continue."
+        : initialAuthError === "confirmation_failed"
+          ? "Email confirmation link is invalid or expired. Please request a new link or sign in."
+          : ""
+  );
+  const [notice, setNotice] = useState(
+    searchParams.get("confirmed") === "1"
+      ? "Your email address has been confirmed! Sign in below with your email and password to continue."
       : ""
   );
-  const [notice, setNotice] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -75,6 +84,14 @@ function CustomerLoginContent() {
     };
 
     if (!data.authenticated || !data.account) {
+      if (data.authenticated && !data.account) {
+        setNotice(
+          "Your email/mobile is verified. Redirecting to complete your Customer profile setup..."
+        );
+        router.push("/auth/customer/register");
+        router.refresh();
+        return;
+      }
       setError(
         "No Customer profile is linked to this login yet. Please complete registration first — signing in does not auto-create an account."
       );
@@ -207,6 +224,37 @@ function CustomerLoginContent() {
         return;
       }
       await finishAuthenticatedRedirect(false);
+    } catch (err) {
+      setError(formatAuthErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    const cleanEmail = normalizeEmail(email);
+    if (!isValidEmail(cleanEmail)) {
+      setError("Enter your registered email address first, then tap Resend Confirmation.");
+      return;
+    }
+    setError("");
+    setIsSubmitting(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { error: resendErr } = await supabase.auth.resend({
+        type: "signup",
+        email: cleanEmail,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/confirm?next=/auth/customer/register`,
+        },
+      });
+      if (resendErr) {
+        setError(formatAuthErrorMessage(resendErr));
+        return;
+      }
+      setNotice(
+        "A fresh confirmation email has been requested. Please check your inbox and spam folder."
+      );
     } catch (err) {
       setError(formatAuthErrorMessage(err));
     } finally {
@@ -360,6 +408,15 @@ function CustomerLoginContent() {
                   className="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? "Signing in..." : "Login"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => void handleResendConfirmation()}
+                  className="w-full min-h-[40px] font-label text-label-sm text-primary hover:underline disabled:opacity-60"
+                >
+                  Didn&apos;t get or expired confirmation email? Resend link
                 </button>
               </form>
             ) : (
