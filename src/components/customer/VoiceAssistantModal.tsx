@@ -110,14 +110,16 @@ export function VoiceAssistantModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-on-surface/40 flex items-end md:items-center justify-center p-0 md:p-gutter-lg"
+      className="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-[2px] flex items-end md:items-center justify-center p-0 md:p-gutter-lg"
       role="presentation"
+      onClick={() => setVoiceModalOpen(false)}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="voice-modal-title"
-        className="w-full max-w-lg rounded-t-lg md:rounded-lg bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md floating-elevation"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg rounded-t-2xl md:rounded-2xl glass-strong p-gutter-lg flex flex-col gap-gutter-md floating-elevation safe-area-pb"
       >
         <div className="flex items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm">

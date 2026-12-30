@@ -43,8 +43,8 @@ export default function CheckoutPage() {
 
   if (session.role === "retailer") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-page-margin">
-        <div className="max-w-md rounded-lg bg-surface border border-outline-variant p-gutter-xl text-center flex flex-col gap-gutter-md">
+      <div className="min-h-screen flex items-center justify-center p-page-margin">
+        <div className="max-w-md glass-strong rounded-2xl p-gutter-xl text-center flex flex-col gap-gutter-md floating-elevation">
           <h1 className="font-headline text-title-lg text-on-surface">
             Retailer session active
           </h1>
@@ -117,10 +117,10 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-on-background">
-      {/* Task Flow Back Header */}
-      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
-        <div className="max-w-5xl mx-auto px-page-margin md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-sm">
+    <div className="min-h-screen flex flex-col text-on-background">
+      {/* Task Flow Floating Glass Back Header */}
+      <header className="sticky top-0 z-30 px-2 pt-2 md:px-4 md:pt-3">
+        <div className="max-w-5xl mx-auto glass-strong rounded-2xl px-4 py-2.5 flex items-center justify-between gap-gutter-sm">
           <Link
             href="/cart"
             aria-label="Back to cart"

@@ -1,49 +1,57 @@
 @import "tailwindcss";
 
 @theme {
-  /* Colors */
+  /* Colors — Apna Bazaar Stitch Botanical Glass System */
   --color-primary: #245C43;
   --color-on-primary: #FFFFFF;
-  --color-primary-container: #C2FEDC;
-  --color-on-primary-container: #003824;
+  --color-primary-container: #EBF3E9;
+  --color-on-primary-container: #002113;
   --color-secondary: #6E9F63;
   --color-on-secondary: #002201;
-  --color-secondary-container: #EAF3EB;
-  --color-on-secondary-container: #23501E;
+  --color-secondary-container: #CAFFBB;
+  --color-on-secondary-container: #0A3908;
   --color-accent: #E9B85A;
   --color-on-accent: #271900;
   --color-accent-container: #FFEED7;
   --color-on-accent-container: #412D00;
+  --color-tertiary: #E9B85A;
+  --color-on-tertiary: #271900;
+  --color-tertiary-container: #FFEED7;
+  --color-on-tertiary-container: #412D00;
   --color-background: #FAFAF6;
   --color-on-background: #252B27;
   --color-surface: #FFFFFF;
   --color-on-surface: #252B27;
-  --color-surface-container: #F3F4EE;
-  --color-surface-container-low: #FAFAF6;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container: #F4F7F2;
+  --color-surface-container-low: #F4F7F2;
   --color-surface-container-high: #EBF3E9;
   --color-surface-variant: #EBF3E9;
   --color-on-surface-variant: #414942;
   --color-muted: #737B73;
   --color-outline: #737B73;
   --color-outline-variant: #DCE5DD;
-  --color-error: #B9382C;
+  --color-error: #BA1A1A;
   --color-on-error: #FFFFFF;
-  --color-error-container: #FFEDEA;
-  --color-on-error-container: #690002;
-  --color-success: #2E7D4F;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #410002;
+  --color-success: #23501E;
   --color-on-success: #FFFFFF;
-  --color-success-container: #C2FFD2;
-  --color-on-success-container: #00391D;
-  --color-warning: #997017;
-  --color-on-warning: #060606;
+  --color-success-container: #CAFFBB;
+  --color-on-success-container: #0A3908;
+  --color-warning: #7C5800;
+  --color-on-warning: #FFFFFF;
   --color-warning-container: #FFEED7;
-  --color-on-warning-container: #271900;
+  --color-on-warning-container: #412D00;
 
   /* Border Radii */
-  --radius-sm: 4px;
-  --radius-DEFAULT: 8px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-DEFAULT: 12px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
   --radius-full: 9999px;
 
   /* Spacing */
@@ -133,6 +141,9 @@
   --transition-duration-state-change: 100ms;
   --transition-duration-surface-enter: 220ms;
   --transition-duration-surface-exit: 150ms;
+
+  /* Bottom navigation dynamic height offset for Floating AI Assistant */
+  --ab-bottom-nav-offset: 78px;
 }
 
 @layer base {
@@ -147,6 +158,12 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
   }
 }
 
@@ -178,7 +195,54 @@
 }
 
 .floating-elevation {
-  box-shadow: 0 4px 16px rgba(37, 43, 39, 0.08);
+  box-shadow: 0 10px 28px rgba(36, 92, 67, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Signature Stitch Botanical Glassmorphism Surfaces */
+.botanical-canvas {
+  background-color: #FAFAF6;
+  background-image:
+    radial-gradient(at 12% 14%, rgba(110, 159, 99, 0.2) 0px, transparent 50%),
+    radial-gradient(at 88% 12%, rgba(36, 92, 67, 0.14) 0px, transparent 48%),
+    radial-gradient(at 78% 82%, rgba(233, 184, 90, 0.12) 0px, transparent 46%);
+  background-attachment: fixed;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 8px 24px rgba(36, 92, 67, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 10px 28px rgba(36, 92, 67, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.glass-dark-green {
+  background: rgba(36, 92, 67, 0.88);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 12px 32px rgba(36, 92, 67, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+.safe-area-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Subtle shimmer animation for skeleton loading placeholders */
@@ -229,13 +293,41 @@
   animation: apna-orbit-counter 8s linear infinite;
 }
 
+@keyframes apna-float-breathe {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+.apna-float-breathe {
+  animation: apna-float-breathe 3.8s ease-in-out infinite;
+}
+
+@media (max-width: 767px) {
+  input[type="text"],
+  input[type="tel"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="number"],
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer {
     animation: none;
     background: #eceee7;
   }
   .apna-orbit,
-  .apna-orbit-counter {
+  .apna-orbit-counter,
+  .apna-float-breathe {
     animation: none;
   }
 }

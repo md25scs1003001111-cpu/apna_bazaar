@@ -5,7 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
+  ChevronRight,
   Heart,
+  HelpCircle,
+  Languages,
   LogOut,
   MapPinned,
   PackageCheck,
@@ -62,6 +66,13 @@ export default function CustomerAccountPage() {
     customerProfile.favouriteStoreIds.includes(s.id)
   );
 
+  const liveOrder = customerOrders.find(
+    (o) => o.status === "new" || o.status === "preparing" || o.status === "ready"
+  );
+  const totalSaved = customerOrders
+    .filter((o) => o.status !== "cancelled")
+    .reduce((acc, o) => acc + (o.discount || 0), 0);
+
   const handleReorder = (orderId: string) => {
     reorderFromOrder(orderId);
     router.push("/cart");
@@ -103,34 +114,38 @@ export default function CustomerAccountPage() {
         </button>
       }
     >
-      <main className="flex-1 max-w-5xl w-full mx-auto px-page-margin md:px-gutter-xl py-gutter-lg flex flex-col gap-section">
-        {/* Profile Identity Card */}
-        <section className="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-md">
-            <AccountAvatar size="lg" initials={customerProfile.initials} />
-            <div>
-              <div className="flex flex-wrap items-center gap-gutter-sm">
-                <h1 className="font-headline text-headline-md text-on-surface">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-3 md:px-gutter-lg py-4 flex flex-col gap-5">
+        {/* Stitch Profile Identity Card */}
+        <section className="glass-strong rounded-2xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4 floating-elevation">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <AccountAvatar
+              size="lg"
+              initials={customerProfile.initials}
+              avatarUrl="/images/stitch/customer-avatar.png"
+            />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-headline text-title-lg sm:text-headline-md font-bold text-on-surface truncate">
                   {customerProfile.name}
                 </h1>
-                <span className="px-gutter-sm py-0.5 rounded bg-surface-container border border-outline-variant font-mono text-mono-md text-primary">
-                  {customerProfile.id}
-                </span>
+                {totalSaved > 0 && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-accent text-on-accent font-label text-[11px] font-bold">
+                    Saved ₹{totalSaved}
+                  </span>
+                )}
               </div>
-              <p className="font-body text-body-md text-on-surface-variant tabular-nums">
-                {customerProfile.phone}
-                {customerProfile.email ? ` · ${customerProfile.email}` : ""} ·{" "}
-                {customerProfile.neighbourhood}
+              <p className="font-body text-body-sm text-on-surface-variant tabular-nums truncate">
+                {customerProfile.phone} · <span className="font-mono text-primary">{customerProfile.id}</span>
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-gutter-sm">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Preferred language"
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageMode)}
-              className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-xs font-label text-label-md text-on-surface focus:border-primary focus:outline-none"
+              className="min-h-[40px] rounded-full border border-outline-variant bg-surface px-3.5 font-label text-label-sm text-on-surface focus:border-primary focus:outline-none"
             >
               <option value="en">Language: English</option>
               <option value="hi">भाषा: हिन्दी</option>
@@ -140,10 +155,10 @@ export default function CustomerAccountPage() {
             <button
               type="button"
               onClick={resetDemoData}
-              className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-outline-variant text-on-surface-variant font-label text-label-md hover:border-primary"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-full border border-outline-variant bg-surface text-on-surface-variant font-label text-label-sm hover:border-primary"
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
-              <span>Reset demo data</span>
+              <span>Reset demo</span>
             </button>
 
             <button
@@ -152,11 +167,140 @@ export default function CustomerAccountPage() {
                 logout();
                 router.push("/");
               }}
-              className="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-outline-variant text-error font-label text-label-md hover:bg-error-container"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-full border border-outline-variant bg-surface text-error font-label text-label-sm hover:bg-error-container"
             >
               <LogOut className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
               <span>Sign out</span>
             </button>
+          </div>
+        </section>
+
+        {/* Stitch Dark-Green Live Order Card + Grouped Account Menu */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          {liveOrder ? (
+            <div className="lg:col-span-7 glass-dark-green rounded-2xl p-5 text-white flex flex-col justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent text-on-accent font-label text-[11px] font-bold">
+                  {liveOrder.status === "new"
+                    ? "Order Placed"
+                    : liveOrder.status === "preparing"
+                      ? `Packing · ${liveOrder.estimatedReadyLabel}`
+                      : "Ready for Pickup"}
+                </span>
+                <span className="font-mono text-mono-sm text-white/85">
+                  #{liveOrder.id}
+                </span>
+              </div>
+
+              <div>
+                <h2 className="font-headline text-headline-sm font-bold">
+                  {liveOrder.storeName}
+                </h2>
+                <p className="font-body text-body-sm text-white/85 mt-0.5">
+                  {liveOrder.items.length} items · ₹{liveOrder.total} · {liveOrder.paymentLabel}
+                </p>
+              </div>
+
+              {/* 5-step horizontal progress dots */}
+              <div className="hidden sm:grid grid-cols-5 gap-2 pt-1">
+                {["Placed", "Accepted", "Packing", "Ready", "Collected"].map((lbl, idx) => {
+                  const activeIdx =
+                    liveOrder.status === "new"
+                      ? 0
+                      : liveOrder.status === "preparing"
+                        ? 2
+                        : liveOrder.status === "ready"
+                          ? 3
+                          : 4;
+                  const done = idx <= activeIdx;
+                  return (
+                    <div key={lbl} className="flex flex-col gap-1">
+                      <div className={`h-1.5 rounded-full ${done ? "bg-accent" : "bg-white/25"}`} />
+                      <span className={`font-label text-[11px] ${done ? "text-white font-semibold" : "text-white/60"}`}>
+                        {lbl}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <Link
+                href={`/orders/${liveOrder.id}`}
+                className="w-full min-h-[46px] rounded-full bg-accent text-on-accent font-label text-label-md font-bold inline-flex items-center justify-center gap-2 hover:opacity-95 transition-opacity shadow-sm"
+              >
+                <span>Track Order Live</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={2.3} aria-hidden="true" />
+              </Link>
+            </div>
+          ) : (
+            <div className="lg:col-span-7 glass-card rounded-2xl p-5 flex flex-col justify-center gap-2">
+              <h2 className="font-headline text-title-lg font-bold text-on-surface">
+                No active orders right now
+              </h2>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                Browse nearby kiranas and place a pickup or delivery order.
+              </p>
+              <Link
+                href="/catalogue"
+                className="self-start mt-2 min-h-[42px] px-5 rounded-full bg-primary text-on-primary font-label text-label-sm font-semibold inline-flex items-center gap-1.5"
+              >
+                <span>Shop groceries</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+              </Link>
+            </div>
+          )}
+
+          {/* Grouped Navigation Menu Rows (Matches Stitch account_orders_support_mobile) */}
+          <div className="lg:col-span-5 glass-strong rounded-2xl p-2 flex flex-col divide-y divide-outline-variant/50">
+            <Link
+              href="/orders"
+              className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl hover:bg-white/60 transition-colors"
+            >
+              <span className="flex items-center gap-3 font-label text-label-md text-on-surface">
+                <ReceiptText className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
+                <span>Past Orders &amp; Invoices</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-on-surface-variant" strokeWidth={2} aria-hidden="true" />
+            </Link>
+            <a
+              href="#addresses"
+              className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl hover:bg-white/60 transition-colors"
+            >
+              <span className="flex items-center gap-3 font-label text-label-md text-on-surface">
+                <MapPinned className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
+                <span>Saved Delivery Addresses</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-on-surface-variant" strokeWidth={2} aria-hidden="true" />
+            </a>
+            <Link
+              href="/lists"
+              className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl hover:bg-white/60 transition-colors"
+            >
+              <span className="flex items-center gap-3 font-label text-label-md text-on-surface">
+                <ShoppingBag className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
+                <span>Saved Shopping Lists</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-on-surface-variant" strokeWidth={2} aria-hidden="true" />
+            </Link>
+            <Link
+              href="/help"
+              className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl hover:bg-white/60 transition-colors"
+            >
+              <span className="flex items-center gap-3 font-label text-label-md text-on-surface">
+                <HelpCircle className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
+                <span>Help, Support &amp; Legal</span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-on-surface-variant" strokeWidth={2} aria-hidden="true" />
+            </Link>
+            <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+              <span className="flex items-center gap-3 font-label text-label-md text-on-surface">
+                <Languages className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
+                <span>Language (English / हिन्दी)</span>
+              </span>
+              <span className="font-mono text-[11px] uppercase text-primary font-semibold">
+                {language}
+              </span>
+            </div>
           </div>
         </section>
 

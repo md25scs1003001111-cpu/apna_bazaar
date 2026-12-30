@@ -24,6 +24,7 @@ export default function OwnerLoginPage() {
 
   const [error, setError] = useState("");
   const [infoNotice, setInfoNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -36,12 +37,16 @@ export default function OwnerLoginPage() {
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!identifier.trim() || password.trim().length < 6) {
       setError("Enter your registered mobile/email and password (min 6 chars).");
       return;
     }
+    setIsSubmitting(true);
+    setInfoNotice("");
     const matched = loginRetailer(identifier, true);
     if (!matched) {
+      setIsSubmitting(false);
       setError(
         "No retailer account matched that mobile, email, or Retailer ID. Select a demo retailer below or create a new retailer account."
       );
@@ -68,6 +73,7 @@ export default function OwnerLoginPage() {
 
   const handleOtpSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!/^\d{6}$/.test(otpInput.trim())) {
       setError("Enter a 6-digit OTP code.");
       return;
@@ -76,8 +82,10 @@ export default function OwnerLoginPage() {
       setError("OTP does not match the development simulation code.");
       return;
     }
+    setIsSubmitting(true);
     const matched = loginRetailer(identifier, true);
     if (!matched) {
+      setIsSubmitting(false);
       setError("No retailer account matched that identifier.");
       return;
     }
@@ -87,9 +95,9 @@ export default function OwnerLoginPage() {
 
   return (
     <RoleGuard allowedRole="retailer">
-    <div className="min-h-screen bg-background text-on-background font-body flex flex-col">
-      <header className="bg-surface border-b border-outline-variant">
-        <div className="max-w-3xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+    <div className="min-h-screen text-on-background font-body flex flex-col">
+      <header className="px-3 pt-3">
+        <div className="max-w-3xl mx-auto glass-strong rounded-2xl px-4 py-2.5 flex items-center justify-between gap-gutter-sm">
           <Link
             href="/auth/retailer"
             className="flex items-center gap-gutter-xs text-on-surface hover:text-primary"
@@ -104,7 +112,7 @@ export default function OwnerLoginPage() {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-page-margin">
-        <div className="w-full max-w-md rounded-lg bg-surface border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+        <div className="w-full max-w-md glass-strong rounded-2xl p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg floating-elevation">
           <div className="flex flex-col items-center text-center gap-gutter-sm">
             <BrandLogo size="lg" />
             <h1 className="font-headline text-headline-md text-on-surface">
@@ -127,7 +135,7 @@ export default function OwnerLoginPage() {
                 setError("");
                 setInfoNotice("");
               }}
-              className={`py-gutter-xs rounded font-label text-label-md ${
+              className={`min-h-[44px] py-gutter-xs rounded font-label text-label-md ${
                 loginMode === "password"
                   ? "bg-surface text-primary border border-outline-variant"
                   : "text-on-surface-variant"
@@ -142,7 +150,7 @@ export default function OwnerLoginPage() {
                 setError("");
                 setInfoNotice("");
               }}
-              className={`py-gutter-xs rounded font-label text-label-md ${
+              className={`min-h-[44px] py-gutter-xs rounded font-label text-label-md ${
                 loginMode === "otp"
                   ? "bg-surface text-primary border border-outline-variant"
                   : "text-on-surface-variant"
@@ -164,9 +172,11 @@ export default function OwnerLoginPage() {
                 </span>
                 <input
                   type="text"
+                  autoComplete="username"
+                  enterKeyHint="next"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </label>
 
@@ -194,15 +204,17 @@ export default function OwnerLoginPage() {
                   <input
                     id="retailer-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    enterKeyHint="done"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded border border-outline-variant bg-surface pl-gutter-md pr-12 py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full min-h-[44px] rounded border border-outline-variant bg-surface pl-gutter-md pr-12 py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2 px-2 py-1 text-on-surface-variant hover:text-primary"
+                    className="absolute right-0 w-11 h-11 flex items-center justify-center text-on-surface-variant hover:text-primary"
                   >
                     {showPassword ? (
                       <EyeOff className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
@@ -230,9 +242,10 @@ export default function OwnerLoginPage() {
 
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                disabled={isSubmitting}
+                className="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Login to Retailer Dashboard
+                {isSubmitting ? "Signing in..." : "Login to Retailer Dashboard"}
               </button>
             </form>
           ) : (
@@ -247,9 +260,11 @@ export default function OwnerLoginPage() {
                 </span>
                 <input
                   type="text"
+                  autoComplete="username"
+                  enterKeyHint="next"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </label>
 
@@ -282,12 +297,14 @@ export default function OwnerLoginPage() {
                     <input
                       type="text"
                       inputMode="numeric"
+                      autoComplete="one-time-code"
+                      enterKeyHint="done"
                       maxLength={6}
                       value={otpInput}
                       onChange={(e) =>
                         setOtpInput(e.target.value.replace(/\D/g, ""))
                       }
-                      className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface tracking-widest"
+                      className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-base md:text-mono-md text-on-surface tracking-widest"
                     />
                   </label>
 
@@ -308,9 +325,10 @@ export default function OwnerLoginPage() {
 
                   <button
                     type="submit"
-                    className="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                    disabled={isSubmitting}
+                    className="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    Verify &amp; Login
+                    {isSubmitting ? "Verifying..." : "Verify & Login"}
                   </button>
                 </>
               )}
@@ -335,8 +353,11 @@ export default function OwnerLoginPage() {
                   <button
                     key={r.id}
                     type="button"
-                    onClick={() => setIdentifier(r.mobile)}
-                    className="px-gutter-sm py-1 rounded border border-outline-variant bg-surface text-on-surface font-body text-body-sm hover:border-primary"
+                    onClick={() => {
+                      setIdentifier(r.mobile);
+                      setError("");
+                    }}
+                    className="min-h-[40px] px-gutter-sm py-1.5 rounded border border-outline-variant bg-surface text-on-surface font-body text-body-sm hover:border-primary"
                   >
                     {st?.name.split(" ")[0] ?? r.ownerName} ({r.applicationStatus})
                   </button>
@@ -345,16 +366,16 @@ export default function OwnerLoginPage() {
             </div>
           </div>
 
-          <div className="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+          <div className="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
             <Link
               href="/auth/retailer/register"
-              className="font-label text-label-md text-primary hover:underline"
+              className="min-h-[40px] inline-flex items-center font-label text-label-md text-primary hover:underline"
             >
               Create Retailer Account
             </Link>
             <Link
               href="/"
-              className="font-label text-label-sm text-on-surface-variant hover:text-primary"
+              className="min-h-[40px] inline-flex items-center font-label text-label-sm text-on-surface-variant hover:text-primary"
             >
               Role selection
             </Link>

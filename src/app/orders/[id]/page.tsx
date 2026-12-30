@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { AccountAvatar } from "@/components/ui/AccountAvatar";
+import { FloatingAssistantButton } from "@/components/ui/FloatingAssistantButton";
 import { RoleGuard } from "@/components/ui/RoleGuard";
 import { OrderStatusBadge } from "@/components/ui/StatusBadge";
 import { useStore } from "@/context/StoreContext";
@@ -113,7 +114,7 @@ function OrderTrackingContent() {
   const totalItemCount = order.items.reduce((acc, i) => acc + i.quantity, 0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-on-background pb-20 md:pb-0">
+    <div className="min-h-screen flex flex-col text-on-background pb-36 md:pb-10">
       <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
         <div className="max-w-5xl mx-auto px-page-margin md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-sm">
           <Link
@@ -302,7 +303,7 @@ function OrderTrackingContent() {
             className="flex flex-col items-center gap-0.5 py-1 text-on-surface-variant hover:text-primary"
           >
             <Package className="w-[19px] h-[19px]" strokeWidth={1.85} aria-hidden="true" />
-            <span className="font-label text-label-sm">Catalogue</span>
+            <span className="font-label text-label-sm">Browse</span>
           </Link>
           <Link
             href="/cart"
@@ -330,6 +331,7 @@ function OrderTrackingContent() {
           </Link>
         </div>
       </nav>
+      <FloatingAssistantButton role="customer" desktopBreakpoint="md" />
     </div>
   );
 }

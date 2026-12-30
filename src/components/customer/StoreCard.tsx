@@ -31,19 +31,19 @@ export function StoreCard({ store, variant = "full" }: StoreCardProps) {
 
   return (
     <article
-      className={`rounded-md bg-surface border p-gutter-md flex flex-col gap-gutter-sm transition-colors duration-state-change hover:border-primary ${
-        isSelected ? "border-primary" : "border-outline-variant"
+      className={`glass-card rounded-2xl p-3.5 flex flex-col gap-2.5 transition-all duration-state-change hover:border-primary/50 ${
+        isSelected ? "ring-1 ring-primary/40 border-primary/50" : ""
       }`}
     >
       <div className="flex items-start justify-between gap-gutter-sm">
         <Link
           href={`/stores/${store.id}`}
-          className="flex items-center gap-gutter-sm min-w-0"
+          className="flex items-center gap-3 min-w-0"
         >
           <div
             className={`${
               variant === "compact" ? "w-12 h-12" : "w-14 h-14"
-            } rounded-md bg-surface-container border border-outline-variant overflow-hidden flex items-center justify-center shrink-0`}
+            } rounded-xl bg-surface-container border border-white/80 overflow-hidden flex items-center justify-center shrink-0`}
           >
             {thumb ? (
               <Image
@@ -64,17 +64,17 @@ export function StoreCard({ store, variant = "full" }: StoreCardProps) {
 
           <div className="min-w-0 flex flex-col gap-0.5">
             <div className="flex items-center gap-1.5">
-              <h3 className="font-headline text-title-md text-on-surface truncate hover:text-primary">
+              <h3 className="font-headline text-title-md font-semibold text-on-surface truncate hover:text-primary">
                 {store.name}
               </h3>
               {isSelected && (
-                <span className="px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container font-label text-[11px] shrink-0">
-                  Selected
+                <span className="px-1.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-[10px] font-semibold shrink-0">
+                  Active
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-body text-body-sm text-on-surface-variant tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-body text-[12px] text-on-surface-variant tabular-nums">
               <span className="inline-flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-primary" strokeWidth={2} aria-hidden="true" />
                 {store.distanceKm} km
@@ -102,7 +102,7 @@ export function StoreCard({ store, variant = "full" }: StoreCardProps) {
               ? `Remove ${store.name} from favourite stores`
               : `Save ${store.name} as favourite`
           }
-          className="w-8 h-8 rounded-full border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary shrink-0 transition-colors"
+          className="w-9 h-9 rounded-full bg-surface/80 border border-outline-variant/60 flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary shrink-0 transition-colors"
         >
           <Heart
             className={`w-4 h-4 ${isFav ? "fill-primary text-primary" : ""}`}
@@ -119,14 +119,14 @@ export function StoreCard({ store, variant = "full" }: StoreCardProps) {
       )}
 
       {/* Operational & fulfillment metadata */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
         <span
-          className={`inline-flex items-center gap-1 font-label text-label-sm ${
+          className={`inline-flex items-center gap-1 font-label font-semibold ${
             store.isOpen ? "text-success" : "text-error"
           }`}
         >
           <span
-            className={`w-1.5 h-1.5 rounded-full ${
+            className={`w-2 h-2 rounded-full ${
               store.isOpen ? "bg-success" : "bg-error"
             }`}
             aria-hidden="true"
@@ -135,21 +135,21 @@ export function StoreCard({ store, variant = "full" }: StoreCardProps) {
         </span>
 
         {store.pickupAvailable && (
-          <span className="inline-flex items-center gap-1 font-body text-body-sm text-on-surface-variant tabular-nums">
+          <span className="inline-flex items-center gap-1 font-body text-on-surface-variant tabular-nums">
             <ShoppingBag className="w-3.5 h-3.5 text-primary" strokeWidth={1.85} aria-hidden="true" />
             Pickup · {store.defaultPrepTime}
           </span>
         )}
 
         {store.services.homeDelivery ? (
-          <span className="inline-flex items-center gap-1 font-body text-body-sm text-on-surface-variant tabular-nums">
+          <span className="inline-flex items-center gap-1 font-body text-on-surface-variant tabular-nums">
             <Truck className="w-3.5 h-3.5 text-primary" strokeWidth={1.85} aria-hidden="true" />
             Delivery {store.estimatedDeliveryLabel ? `· ${store.estimatedDeliveryLabel}` : ""}
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 font-body text-body-sm text-muted">
+          <span className="inline-flex items-center gap-1 font-body text-muted">
             <Clock className="w-3.5 h-3.5" strokeWidth={1.85} aria-hidden="true" />
-            In-store pickup only
+            Pickup only
           </span>
         )}
       </div>
@@ -157,12 +157,12 @@ export function StoreCard({ store, variant = "full" }: StoreCardProps) {
       {/* Offer + Min Order */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
         {store.offerTag ? (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-accent-container text-on-accent-container font-label">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-container text-on-accent-container font-label font-medium">
             <Tag className="w-3 h-3" strokeWidth={2} aria-hidden="true" />
             {store.offerTag}
           </span>
         ) : (
-          <span className="text-on-surface-variant">
+          <span className="text-on-surface-variant truncate">
             {store.offeredCategories.slice(0, 2).join(" · ")}
           </span>
         )}
@@ -175,26 +175,26 @@ export function StoreCard({ store, variant = "full" }: StoreCardProps) {
       </div>
 
       {/* Footer Actions */}
-      <div className="pt-gutter-sm border-t border-outline-variant mt-auto flex items-center justify-between gap-2">
+      <div className="pt-2 border-t border-outline-variant/60 mt-auto flex items-center justify-between gap-2">
         {variant === "full" ? (
           <button
             type="button"
             onClick={() => selectCartStore(store.id)}
-            className="font-label text-label-sm text-primary hover:underline"
+            className="min-h-[36px] font-label text-label-sm font-semibold text-primary hover:underline"
           >
             {isSelected ? "Active basket store" : "Set for basket"}
           </button>
         ) : (
-          <span className="font-body text-[12px] text-muted">
+          <span className="font-body text-[11px] text-muted">
             {store.isMockSeed ? "Sample directory" : "Verified"}
           </span>
         )}
 
         <Link
           href={`/stores/${store.id}`}
-          className="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-primary text-on-primary font-label text-label-sm hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-1 min-h-[36px] px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm font-semibold hover:opacity-90 transition-opacity"
         >
-          <span>Browse store</span>
+          <span>View Store</span>
           <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
         </Link>
       </div>

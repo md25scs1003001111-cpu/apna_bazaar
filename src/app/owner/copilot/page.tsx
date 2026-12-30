@@ -142,26 +142,26 @@ export default function OwnerCopilotPage() {
       backLabel="Back to dashboard"
     >
       <main className="flex-1 p-page-margin lg:p-gutter-xl max-w-4xl w-full mx-auto flex flex-col gap-gutter-lg">
-        <div className="rounded-md bg-surface border border-outline-variant p-gutter-md flex items-center gap-gutter-md">
+        <div className="glass-strong rounded-2xl p-4 flex items-center gap-3.5">
           <ApnaBazaarAssistantAvatar size="md" />
           <div>
-            <h2 className="font-headline text-title-md text-on-surface">
-              Apna Bazaar Owner Copilot
+            <h2 className="font-headline text-title-md font-bold text-on-surface">
+              Bazaar Business Assistant
             </h2>
             <p className="font-body text-body-sm text-on-surface-variant">
-              Review sales metrics or prepare stock adjustments in Hindi, Hinglish, or English. Every inventory update requires your confirmation.
+              Namaste! I&apos;m your Bazaar Business Assistant. What would you like to manage today? Every inventory update requires your confirmation.
             </p>
           </div>
         </div>
 
         {/* Quick Example Commands */}
-        <div className="flex flex-wrap items-center gap-gutter-sm">
+        <div className="flex flex-wrap items-center gap-2">
           {QUICK_COMMANDS.map((cmd) => (
             <button
               key={cmd}
               type="button"
               onClick={() => handleRunCommand(cmd)}
-              className="px-gutter-md py-gutter-xs rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:border-primary transition-colors duration-state-change"
+              className="min-h-[42px] px-4 rounded-full glass-card text-on-surface font-label text-label-sm font-medium hover:border-primary transition-colors duration-state-change"
             >
               &ldquo;{cmd}&rdquo;
             </button>

@@ -1,0 +1,437 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apna Bazaar Partner — Retailer Dashboard (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'forest-green': '#245C43',
+        'sage-green': '#6E9F63',
+        'turmeric-gold': '#E9B85A',
+        'warm-off-white': '#FAFAF6',
+        'pure-white': '#FFFFFF',
+        'main-text': '#252B27',
+        'muted-text': '#737B73',
+        'hairline-border': '#DCE5DD',
+        'primary': '#245C43',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EBF3E9',
+        'on-primary-container': '#002113',
+        'secondary': '#3B6933',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CAFFBB',
+        'on-secondary-container': '#0A3908',
+        'tertiary': '#E9B85A',
+        'on-tertiary': '#271900',
+        'tertiary-container': '#FFEED7',
+        'on-tertiary-container': '#412D00',
+        'surface': '#FAFAF6',
+        'on-surface': '#252B27',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F4F7F2',
+        'surface-container': '#EBF3E9',
+        'surface-container-high': '#DDE5DB',
+        'on-surface-variant': '#414942',
+        'outline': '#737B73',
+        'outline-variant': '#DCE5DD',
+        'success': '#23501E',
+        'on-success': '#FFFFFF',
+        'success-container': '#CAFFBB',
+        'on-success-container': '#0A3908',
+        'warning': '#7C5800',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEED7',
+        'on-warning-container': '#412D00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'gutter-2xl': '32px',
+        'section': '40px',
+        'page-margin-mobile': '16px',
+        'page-margin-desktop': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+        'devanagari': ['"Noto Sans Devanagari"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'devanagari-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+        'splash-orbit': '14000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'splash-orbit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'splash-orbit': 'linear',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .botanical-canvas {
+      background-color: #FAFAF6;
+      background-image:
+        radial-gradient(at 12% 14%, rgba(110, 159, 99, 0.20) 0px, transparent 50%),
+        radial-gradient(at 88% 12%, rgba(36, 92, 67, 0.14) 0px, transparent 48%),
+        radial-gradient(at 78% 82%, rgba(233, 184, 90, 0.12) 0px, transparent 46%);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.68);
+      box-shadow: 0 8px 24px rgba(36, 92, 67, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+    }
+    .glass-strong {
+      background: rgba(255, 255, 255, 0.80);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: 0 10px 28px rgba(36, 92, 67, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    }
+    .glass-dark-green {
+      background: rgba(36, 92, 67, 0.80);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      box-shadow: 0 12px 32px rgba(36, 92, 67, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+  </style>
+</head>
+<body class="botanical-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex p-3 gap-3" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Floating Frosted Glass Left Sidebar -->
+    <aside class="w-64 shrink-0 glass-strong rounded-2xl min-h-[1024px] flex flex-col justify-between p-gutter-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-center gap-2.5 px-2">
+          <span class="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+          </span>
+          <div>
+            <span data-design-text-token="title-sm" class="block font-title text-title-sm text-on-surface">Apna Bazaar</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-primary">Partner Console</span>
+          </div>
+        </div>
+
+        <nav aria-label="Retailer navigation" class="flex flex-col gap-1">
+          <a href="#dashboard" aria-current="page" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-xl bg-primary text-on-primary font-label text-label-lg shadow-sm">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span>Dashboard</span>
+          </a>
+          <a href="#orders" class="flex items-center justify-between min-h-[44px] px-3 py-2 rounded-xl text-on-surface hover:bg-pure-white/60 font-label text-label-lg">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">receipt_long</span>
+              <span>Orders</span>
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm tabular-nums">6</span>
+          </a>
+          <a href="#products" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-xl text-on-surface hover:bg-pure-white/60 font-label text-label-lg">
+            <span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">inventory_2</span>
+            <span>Products</span>
+          </a>
+          <a href="#inventory" class="flex items-center justify-between min-h-[44px] px-3 py-2 rounded-xl text-on-surface hover:bg-pure-white/60 font-label text-label-lg">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">warehouse</span>
+              <span>Inventory</span>
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm tabular-nums">5</span>
+          </a>
+          <a href="#fresh-arrivals" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-xl text-on-surface hover:bg-pure-white/60 font-label text-label-lg">
+            <span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">eco</span>
+            <span>Fresh Arrivals</span>
+          </a>
+          <a href="#reports" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-xl text-on-surface hover:bg-pure-white/60 font-label text-label-lg">
+            <span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">analytics</span>
+            <span>Reports &amp; BI</span>
+          </a>
+          <a href="#copilot" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-xl text-primary bg-primary/10 hover:bg-primary/15 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">smart_toy</span>
+            <span>AI Copilot</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-xl text-on-surface hover:bg-pure-white/60 font-label text-label-lg">
+            <span class="material-symbols-outlined text-on-surface-variant text-[20px]" aria-hidden="true">settings</span>
+            <span>Store Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-4 border-t border-outline-variant/60 flex flex-col gap-2">
+        <a href="#help" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-xl text-on-surface-variant hover:bg-pure-white/60 font-label text-label-md">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">help</span>
+          <span>Retailer Support</span>
+        </a>
+        <button type="button" class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-xl text-error hover:bg-error-container/40 font-label text-label-md">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0 gap-3">
+      <!-- Floating Glass Header -->
+      <header class="sticky top-3 z-20 glass-strong rounded-2xl px-gutter-xl py-3 flex items-center justify-between gap-4">
+        <div>
+          <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Sharma Kirana &amp; General Store</h1>
+          <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">STORE ID: AB-RET-0412 · Indiranagar, Bengaluru</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button type="button" class="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+            <span class="w-2.5 h-2.5 rounded-full bg-success"></span>
+            <span>Store Open · Accepting Orders</span>
+          </button>
+
+          <button type="button" aria-label="Notifications" class="relative w-11 h-11 rounded-full glass-card flex items-center justify-center text-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-tertiary absolute top-2.5 right-2.5"></span>
+          </button>
+
+          <button type="button" aria-label="Retailer account menu" class="flex items-center gap-2 p-1 pr-3 rounded-full glass-card">
+            <img src="images/image_1.png" alt="Rajesh Sharma" class="w-9 h-9 rounded-full object-cover">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Rajesh Sharma</span>
+            <span class="material-symbols-outlined text-on-surface-variant text-[18px]" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 px-2 py-2 flex flex-col gap-gutter-xl">
+
+        <!-- Dominant Glass Green Manage Orders + Frosted Action Panels -->
+        <section aria-label="Primary retailer actions" class="grid grid-cols-12 gap-gutter-lg items-stretch">
+          <a href="#manage-orders" class="col-span-5 glass-dark-green rounded-2xl p-gutter-xl flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm tabular-nums">6 New Orders Waiting</span>
+              <span class="material-symbols-outlined text-on-primary text-[28px]" aria-hidden="true">arrow_forward</span>
+            </div>
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-primary">Manage Orders</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-primary mt-1">Accept incoming orders, pack items, and dispatch.</p>
+            </div>
+          </a>
+
+          <div class="col-span-7 grid grid-cols-3 gap-gutter-lg">
+            <a href="#add-product" class="glass-card rounded-2xl p-gutter-lg flex flex-col justify-between gap-3">
+              <span class="w-11 h-11 rounded-xl glass-strong text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add_box</span>
+              </span>
+              <div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Add Product</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant mt-0.5">List new SKU &amp; margin</p>
+              </div>
+            </a>
+
+            <a href="#update-inventory" class="glass-card rounded-2xl p-gutter-lg flex flex-col justify-between gap-3">
+              <span class="w-11 h-11 rounded-xl bg-error-container text-on-error-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">inventory</span>
+              </span>
+              <div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Inventory</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-error mt-0.5">5 low-stock alerts</p>
+              </div>
+            </a>
+
+            <a href="#fresh-arrivals" class="glass-card rounded-2xl p-gutter-lg flex flex-col justify-between gap-3">
+              <span class="w-11 h-11 rounded-xl bg-success-container text-on-success-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">eco</span>
+              </span>
+              <div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Fresh Arrivals</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant mt-0.5">Post morning produce</p>
+              </div>
+            </a>
+          </div>
+        </section>
+
+        <!-- High-Contrast Strong Glass KPI Row -->
+        <section aria-label="Today&#39;s store metrics" class="grid grid-cols-5 gap-gutter-lg">
+          <article class="glass-strong rounded-2xl p-gutter-lg flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Today&#39;s Sales</span>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">₹18,450</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">+14.2% vs yesterday</span>
+          </article>
+          <article class="glass-strong rounded-2xl p-gutter-lg flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Orders Received</span>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">34</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Avg ₹542 / order</span>
+          </article>
+          <article class="glass-strong rounded-2xl p-gutter-lg flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Pending Orders</span>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-warning tabular-nums">6</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">2 pickup · 4 delivery</span>
+          </article>
+          <article class="glass-strong rounded-2xl p-gutter-lg flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Completed Today</span>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">28</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-success">98% on-time</span>
+          </article>
+          <article class="glass-strong rounded-2xl p-gutter-lg flex flex-col gap-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Low-Stock Alerts</span>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-error tabular-nums">5</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-error">Needs restock today</span>
+          </article>
+        </section>
+
+        <!-- Recent Orders Table + Low Stock -->
+        <section class="grid grid-cols-12 gap-gutter-xl items-start">
+          <div class="col-span-8 glass-strong rounded-2xl overflow-hidden">
+            <div class="px-gutter-lg py-4 border-b border-outline-variant/60 flex items-center justify-between">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Recent Orders Queue</h2>
+              <a href="#all-orders" class="font-label text-label-md text-primary hover:underline">Open Full Queue</a>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-pure-white/40 border-b border-outline-variant/60">
+                    <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Order ID</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Customer</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Fulfilment</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Total</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Status</th>
+                    <th class="px-4 py-3 font-label text-label-sm text-on-surface-variant text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant/50">
+                  <tr>
+                    <td class="px-4 py-3.5 font-mono text-mono-md text-on-surface">#AB-8492</td>
+                    <td class="px-4 py-3.5">
+                      <span class="block font-title text-title-sm text-on-surface">Priya Nair</span>
+                      <span class="block font-body text-body-sm text-on-surface-variant">5 items · UPI Paid</span>
+                    </td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-on-surface">Delivery · 10:30 AM</td>
+                    <td class="px-4 py-3.5 font-title text-title-sm text-on-surface tabular-nums">₹642</td>
+                    <td class="px-4 py-3.5">
+                      <span class="px-2.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm">New</span>
+                    </td>
+                    <td class="px-4 py-3.5 text-right">
+                      <button type="button" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label text-label-md">Accept</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-3.5 font-mono text-mono-md text-on-surface">#AB-8491</td>
+                    <td class="px-4 py-3.5">
+                      <span class="block font-title text-title-sm text-on-surface">Vikram Mehta</span>
+                      <span class="block font-body text-body-sm text-on-surface-variant">8 items · Cash at Shop</span>
+                    </td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-on-surface">Pickup · 10:15 AM</td>
+                    <td class="px-4 py-3.5 font-title text-title-sm text-on-surface tabular-nums">₹1,180</td>
+                    <td class="px-4 py-3.5">
+                      <span class="px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Preparing</span>
+                    </td>
+                    <td class="px-4 py-3.5 text-right">
+                      <button type="button" class="min-h-[36px] px-3 py-1.5 rounded-lg glass-card text-primary font-label text-label-md">Mark Ready</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="col-span-4 flex flex-col gap-gutter-lg">
+            <div class="glass-strong rounded-2xl p-gutter-lg flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Low-Stock Alerts</h2>
+                <a href="#inventory" class="font-label text-label-sm text-primary">Restock All</a>
+              </div>
+              <div class="flex flex-col gap-2.5">
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-error-container/50">
+                  <div>
+                    <span class="block font-title text-title-sm text-on-surface">Toor Dal (1 kg)</span>
+                    <span class="block font-body text-body-sm text-error tabular-nums">3 packs left (Min: 15)</span>
+                  </div>
+                  <button type="button" class="px-2.5 py-1.5 rounded-lg glass-strong font-label text-label-sm text-primary">+ Stock</button>
+                </div>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-warning-container/60">
+                  <div>
+                    <span class="block font-title text-title-sm text-on-surface">Amul Taaza Milk (1 L)</span>
+                    <span class="block font-body text-body-sm text-on-tertiary-container tabular-nums">6 packs left (Min: 20)</span>
+                  </div>
+                  <button type="button" class="px-2.5 py-1.5 rounded-lg glass-strong font-label text-label-sm text-primary">+ Stock</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-gutter-lg flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Customer Rating</h2>
+                <span class="font-label text-label-sm text-on-surface tabular-nums flex items-center gap-1">
+                  <span class="material-symbols-outlined text-tertiary text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                  4.8 (142)
+                </span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">&#34;Fresh vegetables and quick 12-minute pickup. Always reliable.&#34; — Priya N.</p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

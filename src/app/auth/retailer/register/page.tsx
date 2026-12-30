@@ -160,6 +160,11 @@ export default function RetailerRegisterPage() {
     retailerId: string;
     shopId: string;
   } | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -180,13 +185,11 @@ export default function RetailerRegisterPage() {
     );
   };
 
-  const handleFileUpload = (
+  const processImageFile = (
     slotKey: string,
     slotLabel: string,
-    files: FileList | null
+    file: File
   ) => {
-    if (!files || files.length === 0) return;
-    const file = files[0];
     if (!ALLOWED_MIME.includes(file.type)) {
       setError("Unsupported image format. Please upload JPG, PNG, or WebP.");
       return;
@@ -199,6 +202,10 @@ export default function RetailerRegisterPage() {
     setUploadProgress((prev) => ({ ...prev, [slotKey]: 35 }));
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      setUploadProgress((prev) => ({ ...prev, [slotKey]: 0 }));
+      setError("Could not read the selected image. Please try another photo.");
+    };
     reader.onload = () => {
       const dataUrl = String(reader.result || "");
       window.setTimeout(() => {
@@ -223,6 +230,15 @@ export default function RetailerRegisterPage() {
     reader.readAsDataURL(file);
   };
 
+  const handleFileUpload = (
+    slotKey: string,
+    slotLabel: string,
+    files: FileList | null
+  ) => {
+    if (!files || files.length === 0) return;
+    processImageFile(slotKey, slotLabel, files[0]);
+  };
+
   const handleMultiPhotoUpload = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const emptyKeys = PHOTO_SLOT_LABELS.map((s) => s.key).filter(
@@ -234,9 +250,7 @@ export default function RetailerRegisterPage() {
         const key = emptyKeys[idx];
         const label =
           PHOTO_SLOT_LABELS.find((s) => s.key === key)?.label ?? "Shop photo";
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        handleFileUpload(key, label, dt.files);
+        processImageFile(key, label, file);
       });
   };
 
@@ -385,6 +399,7 @@ export default function RetailerRegisterPage() {
 
   const handleFinalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!otpVerified) {
       setError("Verify your registered mobile number with the 6-digit OTP first.");
       return;
@@ -394,6 +409,7 @@ export default function RetailerRegisterPage() {
       return;
     }
     setError("");
+    setIsSubmitting(true);
 
     const digits = mobile.replace(/\D/g, "").slice(-10);
     const formattedMobile = `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
@@ -451,6 +467,7 @@ export default function RetailerRegisterPage() {
       retailerId: result.retailer.id,
       shopId: result.store.id,
     });
+    setIsSubmitting(false);
     setStep(8);
   };
 
@@ -458,14 +475,14 @@ export default function RetailerRegisterPage() {
     <RoleGuard allowedRole="retailer">
     <div className="min-h-screen bg-background text-on-background flex flex-col">
       <header className="bg-surface border-b border-outline-variant">
-        <div className="max-w-4xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
-          <Link href="/auth/retailer" className="flex items-center gap-gutter-sm">
+        <div className="max-w-4xl mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+          <Link href="/auth/retailer" className="flex items-center gap-gutter-sm min-w-0">
             <BrandLogo size="sm" />
-            <span className="font-headline text-title-md text-on-surface">
+            <span className="font-headline text-title-md text-on-surface truncate">
               Apna Bazaar · Retailer Onboarding
             </span>
           </Link>
-          <span className="px-gutter-sm py-0.5 rounded-full bg-accent-container text-on-accent-container font-label text-label-sm">
+          <span className="px-gutter-sm py-0.5 rounded-full bg-accent-container text-on-accent-container font-label text-label-sm shrink-0">
             Step {step} of 8
           </span>
         </div>
@@ -1441,17 +1458,18 @@ export default function RetailerRegisterPage() {
                         Auto-fill
                       </button>
                     </div>
-                    <div className="flex items-center gap-gutter-sm">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
                       <input
                         type="text"
                         inputMode="numeric"
+                        autoComplete="one-time-code"
                         maxLength={6}
                         value={otpInput}
                         onChange={(e) =>
                           setOtpInput(e.target.value.replace(/\D/g, ""))
                         }
                         placeholder="Enter 6-digit OTP"
-                        className="flex-1 rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface tracking-widest"
+                        className="flex-1 min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-base md:text-mono-md text-on-surface tracking-widest"
                       />
                       <button
                         type="button"
@@ -1463,7 +1481,7 @@ export default function RetailerRegisterPage() {
                           setError("");
                           setOtpVerified(true);
                         }}
-                        className="px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md"
+                        className="min-h-[44px] px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md shrink-0"
                       >
                         Verify OTP
                       </button>
@@ -1572,22 +1590,23 @@ export default function RetailerRegisterPage() {
                 </p>
               )}
 
-              <div className="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
                 <button
                   type="button"
                   onClick={() => {
                     setError("");
                     setStep(6);
                   }}
-                  className="px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
+                  className="min-h-[44px] px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
-                  className="px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                  disabled={isSubmitting}
+                  className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Submit Retailer Registration
+                  {isSubmitting ? "Submitting..." : "Submit Retailer Registration"}
                 </button>
               </div>
             </form>
@@ -1651,7 +1670,7 @@ export default function RetailerRegisterPage() {
                 </p>
               )}
 
-              <div className="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
                 {step > 1 ? (
                   <button
                     type="button"
@@ -1659,14 +1678,14 @@ export default function RetailerRegisterPage() {
                       setError("");
                       setStep((s) => Math.max(1, s - 1));
                     }}
-                    className="px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
+                    className="min-h-[44px] px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
                   >
                     Back
                   </button>
                 ) : (
                   <Link
                     href="/owner/login"
-                    className="font-label text-label-md text-primary hover:underline"
+                    className="min-h-[44px] inline-flex items-center justify-center sm:justify-start font-label text-label-md text-primary hover:underline"
                   >
                     Already registered? Sign in
                   </Link>
@@ -1675,7 +1694,7 @@ export default function RetailerRegisterPage() {
                 <button
                   type="button"
                   onClick={goNext}
-                  className="px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                  className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
                 >
                   Save &amp; Continue
                 </button>

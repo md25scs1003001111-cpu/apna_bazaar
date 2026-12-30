@@ -18,6 +18,7 @@ import {
 import { useParams } from "next/navigation";
 import { ProductCard } from "@/components/customer/ProductCard";
 import { AccountAvatar } from "@/components/ui/AccountAvatar";
+import { FloatingAssistantButton } from "@/components/ui/FloatingAssistantButton";
 import { RoleGuard } from "@/components/ui/RoleGuard";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useStore } from "@/context/StoreContext";
@@ -97,7 +98,7 @@ function ProductDetailsContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-on-background pb-24 md:pb-0">
+    <div className="min-h-screen flex flex-col text-on-background pb-36 md:pb-10">
       {/* Contextual Back Header */}
       <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
         <div className="max-w-5xl mx-auto px-page-margin md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-sm">
@@ -462,7 +463,7 @@ function ProductDetailsContent() {
             className="flex flex-col items-center gap-0.5 py-1 text-primary font-semibold"
           >
             <Package className="w-[19px] h-[19px]" strokeWidth={2.2} aria-hidden="true" />
-            <span className="font-label text-label-sm">Catalogue</span>
+            <span className="font-label text-label-sm">Browse</span>
           </Link>
           <Link
             href="/cart"
@@ -490,6 +491,7 @@ function ProductDetailsContent() {
           </Link>
         </div>
       </nav>
+      <FloatingAssistantButton role="customer" desktopBreakpoint="md" />
     </div>
   );
 }

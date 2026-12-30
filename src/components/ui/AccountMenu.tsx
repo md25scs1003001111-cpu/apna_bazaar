@@ -40,7 +40,7 @@ export function AccountMenu({
 
   useEffect(() => {
     if (!open && !confirmOpen) return;
-    const onDocClick = (e: MouseEvent) => {
+    const onDocClick = (e: PointerEvent) => {
       if (open && menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
@@ -51,10 +51,10 @@ export function AccountMenu({
         setConfirmOpen(false);
       }
     };
-    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("pointerdown", onDocClick);
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("pointerdown", onDocClick);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open, confirmOpen]);
@@ -81,7 +81,7 @@ export function AccountMenu({
           aria-expanded={open}
           aria-label="Open account menu"
           title="Account menu"
-          className="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full border border-outline-variant bg-surface hover:border-primary transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[40px] min-w-[40px] justify-center pl-1 pr-2 py-1 rounded-full border border-outline-variant bg-surface hover:border-primary transition-colors"
         >
           <AccountAvatar
             size="sm"
@@ -195,9 +195,13 @@ export function AccountMenu({
           role="dialog"
           aria-modal="true"
           aria-labelledby="signout-confirm-title"
-          className="fixed inset-0 z-[90] bg-on-surface/40 flex items-center justify-center p-page-margin"
+          onClick={() => setConfirmOpen(false)}
+          className="fixed inset-0 z-[90] bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-page-margin"
         >
-          <div className="w-full max-w-sm rounded-lg bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md floating-elevation">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm glass-strong rounded-2xl p-gutter-lg flex flex-col gap-gutter-md floating-elevation"
+          >
             <div className="flex items-start gap-gutter-sm">
               <div className="w-10 h-10 rounded-full bg-error-container text-error flex items-center justify-center shrink-0">
                 <LogOut className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />

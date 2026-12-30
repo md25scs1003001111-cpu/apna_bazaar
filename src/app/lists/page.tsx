@@ -162,17 +162,17 @@ export default function ShoppingListsPage() {
                           setEditName(list.name);
                         }}
                         aria-label={`Rename ${list.name}`}
-                        className="p-1.5 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary"
+                        className="w-10 h-10 inline-flex items-center justify-center rounded-full border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary"
                       >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => deleteShoppingList(list.id)}
                         aria-label={`Delete ${list.name}`}
-                        className="p-1.5 rounded border border-outline-variant text-on-surface-variant hover:border-error hover:text-error"
+                        className="w-10 h-10 inline-flex items-center justify-center rounded-full border border-outline-variant text-on-surface-variant hover:border-error hover:text-error"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
@@ -198,9 +198,9 @@ export default function ShoppingListsPage() {
                                 removeProductFromList(list.id, item.productId)
                               }
                               aria-label={`Remove ${item.product!.name}`}
-                              className="text-on-surface-variant hover:text-error"
+                              className="w-9 h-9 inline-flex items-center justify-center rounded-full text-on-surface-variant hover:text-error hover:bg-error-container/50 shrink-0"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </div>

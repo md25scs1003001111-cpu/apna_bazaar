@@ -25,6 +25,7 @@ export default function CustomerLoginPage() {
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -46,6 +47,7 @@ export default function CustomerLoginPage() {
 
   const handlePasswordLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!validateIdentifier(identifier)) {
       setError("Enter a valid 10-digit mobile number or email address.");
       return;
@@ -55,8 +57,15 @@ export default function CustomerLoginPage() {
       return;
     }
     setError("");
-    loginCustomer(identifier, rememberMe);
-    router.push("/home");
+    setNotice("");
+    setIsSubmitting(true);
+    try {
+      loginCustomer(identifier, rememberMe);
+      router.push("/home");
+    } catch {
+      setIsSubmitting(false);
+      setError("Unable to sign in right now. Please try again.");
+    }
   };
 
   const handleSendOtp = () => {
@@ -76,6 +85,7 @@ export default function CustomerLoginPage() {
 
   const handleVerifyOtpLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!/^\d{6}$/.test(otpInput.trim())) {
       setError("Enter a 6-digit verification code.");
       return;
@@ -85,15 +95,21 @@ export default function CustomerLoginPage() {
       return;
     }
     setError("");
-    loginCustomer(identifier, rememberMe);
-    router.push("/home");
+    setIsSubmitting(true);
+    try {
+      loginCustomer(identifier, rememberMe);
+      router.push("/home");
+    } catch {
+      setIsSubmitting(false);
+      setError("Unable to verify OTP right now. Please try again.");
+    }
   };
 
   return (
     <RoleGuard allowedRole="customer">
-    <div className="min-h-screen bg-background text-on-background flex flex-col">
-      <header className="bg-surface border-b border-outline-variant">
-        <div className="max-w-3xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+    <div className="min-h-screen text-on-background flex flex-col">
+      <header className="px-3 pt-3">
+        <div className="max-w-3xl mx-auto glass-strong rounded-2xl px-4 py-2.5 flex items-center justify-between gap-gutter-sm">
           <Link href="/auth/customer" className="flex items-center gap-gutter-xs text-on-surface hover:text-primary">
             <ArrowLeft className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
             <span className="font-label text-label-md">Customer options</span>
@@ -105,7 +121,7 @@ export default function CustomerLoginPage() {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-page-margin">
-        <section className="w-full max-w-md rounded-lg bg-surface border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+        <section className="w-full max-w-md glass-strong rounded-2xl p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg floating-elevation">
           <div className="flex flex-col items-center text-center gap-gutter-sm">
             <BrandLogo size="lg" />
             <h1 className="font-headline text-headline-md text-on-surface">
@@ -129,7 +145,7 @@ export default function CustomerLoginPage() {
                 setError("");
                 setNotice("");
               }}
-              className={`py-gutter-xs rounded font-label text-label-md transition-colors duration-state-change ${
+              className={`min-h-[44px] py-gutter-xs rounded font-label text-label-md transition-colors duration-state-change ${
                 loginMode === "password"
                   ? "bg-surface text-primary border border-outline-variant"
                   : "text-on-surface-variant hover:text-on-surface"
@@ -144,7 +160,7 @@ export default function CustomerLoginPage() {
                 setError("");
                 setNotice("");
               }}
-              className={`py-gutter-xs rounded font-label text-label-md transition-colors duration-state-change ${
+              className={`min-h-[44px] py-gutter-xs rounded font-label text-label-md transition-colors duration-state-change ${
                 loginMode === "otp"
                   ? "bg-surface text-primary border border-outline-variant"
                   : "text-on-surface-variant hover:text-on-surface"
@@ -166,10 +182,12 @@ export default function CustomerLoginPage() {
                 </span>
                 <input
                   type="text"
+                  autoComplete="username"
+                  enterKeyHint="next"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder="+91 98204 51290 or email"
-                  className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </label>
 
@@ -197,15 +215,17 @@ export default function CustomerLoginPage() {
                   <input
                     id="customer-login-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    enterKeyHint="done"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded border border-outline-variant bg-surface pl-gutter-md pr-12 py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full min-h-[44px] rounded border border-outline-variant bg-surface pl-gutter-md pr-12 py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2 px-2 py-1 text-on-surface-variant hover:text-primary font-label text-label-sm"
+                    className="absolute right-0 w-11 h-11 flex items-center justify-center text-on-surface-variant hover:text-primary font-label text-label-sm"
                   >
                     {showPassword ? (
                       <EyeOff className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
@@ -245,9 +265,10 @@ export default function CustomerLoginPage() {
 
               <button
                 type="submit"
-                className="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                disabled={isSubmitting}
+                className="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Login
+                {isSubmitting ? "Signing in..." : "Login"}
               </button>
             </form>
           ) : (
@@ -262,9 +283,10 @@ export default function CustomerLoginPage() {
                 </span>
                 <input
                   type="text"
+                  autoComplete="username"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </label>
 
@@ -297,13 +319,15 @@ export default function CustomerLoginPage() {
                     <input
                       type="text"
                       inputMode="numeric"
+                      autoComplete="one-time-code"
+                      enterKeyHint="done"
                       maxLength={6}
                       value={otpInput}
                       onChange={(e) =>
                         setOtpInput(e.target.value.replace(/\D/g, ""))
                       }
                       placeholder="Enter 6-digit OTP"
-                      className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface tracking-widest focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-base md:text-mono-md text-on-surface tracking-widest focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </label>
 
@@ -325,9 +349,10 @@ export default function CustomerLoginPage() {
 
                   <button
                     type="submit"
-                    className="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                    disabled={isSubmitting}
+                    className="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    Verify &amp; Login
+                    {isSubmitting ? "Verifying..." : "Verify & Login"}
                   </button>
                 </>
               )}
@@ -346,16 +371,16 @@ export default function CustomerLoginPage() {
             </form>
           )}
 
-          <div className="pt-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+          <div className="pt-gutter-md border-t border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
             <Link
               href="/auth/customer/register"
-              className="font-label text-label-md text-primary hover:underline"
+              className="min-h-[40px] inline-flex items-center font-label text-label-md text-primary hover:underline"
             >
               Create New Account
             </Link>
             <Link
               href="/"
-              className="font-label text-label-sm text-on-surface-variant hover:text-primary"
+              className="min-h-[40px] inline-flex items-center font-label text-label-sm text-on-surface-variant hover:text-primary"
             >
               Role selection
             </Link>

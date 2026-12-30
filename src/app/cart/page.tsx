@@ -44,41 +44,55 @@ export default function ShoppingCartPage() {
   );
   const activeIncomplete = activeComparison && !activeComparison.canFulfillAll;
 
+  const displayTotal =
+    cart.splitPlanAccepted && splitBasketSuggestion
+      ? splitBasketSuggestion.finalCombinedCost
+      : cartTotals.total;
+  const displaySavings =
+    cart.splitPlanAccepted && splitBasketSuggestion
+      ? cartTotals.discount + splitBasketSuggestion.savingsVsBestSingle
+      : cartTotals.discount;
+
   return (
     <CustomerShell
       headerRightSlot={
         hasItems ? (
-          <button
-            type="button"
-            onClick={clearCart}
-            className="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface-container text-on-surface font-label text-label-sm hover:border-primary"
-          >
-            Clear basket
-          </button>
+          <div className="flex items-center gap-2">
+            {displaySavings > 0 && (
+              <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-accent text-on-accent font-label text-[11px] font-bold">
+                Save ₹{displaySavings}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={clearCart}
+              className="min-h-[38px] px-3 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:border-error hover:text-error transition-colors"
+            >
+              Clear basket
+            </button>
+          </div>
         ) : undefined
       }
     >
-      <main className="flex-1 max-w-6xl w-full mx-auto px-page-margin md:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
-        <div className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 md:px-gutter-lg py-4 flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="font-headline text-display-lg-mobile text-on-surface">
+            <h1 className="font-headline text-display-lg-mobile font-bold text-on-surface">
               Your Basket
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant">
               {hasItems
                 ? cart.splitPlanAccepted && splitBasketSuggestion
                   ? `Split basket across ${splitBasketSuggestion.allocations.length} stores confirmed`
-                  : `Priced at ${selectedStore.name} (${selectedStore.distanceKm} km)`
+                  : `${cartTotals.itemCount} ${cartTotals.itemCount === 1 ? "item" : "items"} · ${selectedStore.name} (${selectedStore.distanceKm} km)`
                 : "Add items from any neighbourhood store"}
             </p>
           </div>
-          <span className="font-body text-body-md text-on-surface-variant tabular-nums">
-            {hasItems
-              ? `${cartTotals.itemCount} ${
-                  cartTotals.itemCount === 1 ? "item" : "items"
-                }`
-              : "0 items"}
-          </span>
+          {hasItems && displaySavings > 0 && (
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-accent text-on-accent font-label text-[12px] font-bold shadow-sm">
+              Save ₹{displaySavings}
+            </span>
+          )}
         </div>
 
         {hasItems ? (
@@ -95,11 +109,11 @@ export default function ShoppingCartPage() {
                     return (
                       <article
                         key={product.id}
-                        className="rounded-md bg-surface border border-outline-variant p-gutter-md flex items-center gap-gutter-md"
+                        className="glass-card rounded-2xl p-3.5 flex items-center gap-3.5"
                       >
                         <Link
                           href={`/products/${product.slug}`}
-                          className="w-16 h-16 rounded bg-surface-container overflow-hidden shrink-0 flex items-center justify-center"
+                          className="w-16 h-16 rounded-xl bg-surface-container overflow-hidden shrink-0 flex items-center justify-center"
                         >
                           {product.image ? (
                             <Image
@@ -221,24 +235,24 @@ export default function ShoppingCartPage() {
                 )}
               </div>
 
-              {/* Bill Summary */}
-              <aside className="lg:col-span-5 rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-                <h2 className="font-headline text-title-lg text-on-surface">
+              {/* Bill Summary (Matches Stitch cart_checkout card with bold gold CTA) */}
+              <aside className="lg:col-span-5 glass-strong rounded-2xl p-gutter-lg flex flex-col gap-gutter-md floating-elevation">
+                <h2 className="font-headline text-title-lg font-bold text-on-surface">
                   Bill Summary
                 </h2>
 
-                <div className="rounded bg-surface-container-low border border-outline-variant p-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div className="rounded-xl bg-surface/75 border border-outline-variant/60 p-3 flex items-center justify-between gap-2">
                   <span className="font-body text-body-sm text-on-surface-variant">
                     Fulfillment store
                   </span>
-                  <span className="font-label text-label-md text-on-surface text-right">
+                  <span className="font-label text-label-md font-semibold text-on-surface text-right">
                     {cart.splitPlanAccepted && splitBasketSuggestion
                       ? `Split across ${splitBasketSuggestion.allocations.length} stores`
                       : selectedStore.name}
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-gutter-sm text-body-md">
+                <div className="flex flex-col gap-2.5 text-body-md">
                   <div className="flex items-center justify-between">
                     <span className="text-on-surface-variant">
                       Item subtotal (MRP)
@@ -249,11 +263,11 @@ export default function ShoppingCartPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-on-surface-variant">
-                      Store discount
+                      Kirana Savings
                     </span>
-                    <span className="text-success tabular-nums">
-                      {cartTotals.discount > 0
-                        ? `−₹${cartTotals.discount}`
+                    <span className="text-success font-semibold tabular-nums">
+                      {displaySavings > 0
+                        ? `−₹${displaySavings}`
                         : "₹0"}
                     </span>
                   </div>
@@ -261,19 +275,16 @@ export default function ShoppingCartPage() {
                     <span className="text-on-surface-variant">
                       Shop pickup fee
                     </span>
-                    <span className="text-success font-label text-label-md">
-                      Free
+                    <span className="text-success font-label text-label-md font-semibold">
+                      FREE
                     </span>
                   </div>
-                  <div className="border-t border-outline-variant pt-gutter-sm flex items-center justify-between">
+                  <div className="border-t border-outline-variant/70 pt-3 flex items-center justify-between">
                     <span className="font-body text-title-md text-on-surface font-semibold">
-                      Final total
+                      To Pay
                     </span>
-                    <span className="font-headline text-headline-md text-on-surface tabular-nums">
-                      ₹
-                      {cart.splitPlanAccepted && splitBasketSuggestion
-                        ? splitBasketSuggestion.finalCombinedCost
-                        : cartTotals.total}
+                    <span className="font-headline text-headline-md font-bold text-on-surface tabular-nums">
+                      ₹{displayTotal}
                     </span>
                   </div>
                 </div>
@@ -281,7 +292,7 @@ export default function ShoppingCartPage() {
                 {activeIncomplete && !cart.splitPlanAccepted && (
                   <div
                     role="alert"
-                    className="rounded bg-warning-container border border-outline-variant p-gutter-sm font-body text-body-sm text-on-warning-container"
+                    className="rounded-xl bg-warning-container border border-outline-variant p-3 font-body text-body-sm text-on-warning-container"
                   >
                     Some items are unavailable at {selectedStore.name}. Switch to
                     a complete-basket store below or confirm the Split Basket
@@ -293,12 +304,9 @@ export default function ShoppingCartPage() {
                   type="button"
                   disabled={Boolean(activeIncomplete && !cart.splitPlanAccepted)}
                   onClick={() => router.push("/checkout")}
-                  className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-colors duration-state-change tabular-nums disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full inline-flex items-center justify-center gap-2 px-gutter-lg min-h-[50px] rounded-full bg-accent text-on-accent font-label text-label-lg font-bold shadow-md hover:opacity-95 active:scale-[0.98] transition-all tabular-nums disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Proceed to checkout · ₹
-                  {cart.splitPlanAccepted && splitBasketSuggestion
-                    ? splitBasketSuggestion.finalCombinedCost
-                    : cartTotals.total}
+                  Proceed to Checkout · ₹{displayTotal}
                 </button>
               </aside>
             </div>
@@ -310,7 +318,7 @@ export default function ShoppingCartPage() {
               ) : (
               <section
                 id="compare"
-                className="rounded-md bg-surface border border-outline-variant p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg"
+                className="glass-strong rounded-2xl p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg floating-elevation"
               >
                 <div className="flex flex-wrap items-start justify-between gap-gutter-md">
                   <div>

@@ -4,8 +4,11 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ApnaBazaarAssistantAvatar } from "@/components/ui/ApnaBazaarAssistantAvatar";
 import {
+  ArrowRight,
   CheckCircle2,
+  ClipboardPlus,
   Leaf,
+  PlusSquare,
   ShieldCheck,
   Star,
   Store as StoreIcon,
@@ -114,32 +117,35 @@ export default function OwnerDashboardPage() {
             <button
               type="button"
               onClick={toggleStoreOpen}
-              className={`inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md border border-outline-variant ${
+              className={`min-h-[40px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-label text-label-sm font-semibold transition-colors ${
                 activeRetailerStore.isOpen
                   ? "bg-success-container text-on-success-container"
                   : "bg-error-container text-on-error-container"
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${
+                className={`w-2.5 h-2.5 rounded-full ${
                   activeRetailerStore.isOpen ? "bg-success" : "bg-error"
                 }`}
                 aria-hidden="true"
               />
-              <span>
+              <span className="hidden sm:inline">
                 {activeRetailerStore.isOpen
                   ? "Store Open · Accepting Orders"
-                  : "Store Closed · Pickup Paused"}
+                  : "Store Closed · Paused"}
+              </span>
+              <span className="sm:hidden">
+                {activeRetailerStore.isOpen ? "Open" : "Closed"}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setAiModalOpen(true)}
-              className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-primary bg-surface text-primary font-label text-label-md hover:bg-secondary-container transition-colors duration-state-change"
+              className="hidden md:inline-flex min-h-[40px] items-center gap-1.5 px-3.5 rounded-full glass-card text-primary font-label text-label-sm font-semibold hover:border-primary/50 transition-colors"
             >
               <ApnaBazaarAssistantAvatar size="sm" variant="bare" />
-              <span>Owner Copilot</span>
+              <span>Copilot</span>
             </button>
 
             <Link
@@ -302,68 +308,126 @@ export default function OwnerDashboardPage() {
           </section>
         )}
 
-        {/* Full Approved Owner Dashboard */}
+        {/* Full Approved Owner Dashboard — Stitch Botanical Glass Layout */}
         {isApproved && activeRetailerStore && (
           <>
-            {/* Shop Identity Summary Strip */}
-            <section className="rounded-md bg-surface border border-outline-variant px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div className="flex flex-wrap items-center gap-gutter-md">
-                <span className="font-label text-label-md text-on-surface">
-                  {activeRetailerStore.name}
-                </span>
-                <span className="font-mono text-mono-md text-primary">
-                  {activeRetailer?.id}
-                </span>
-                <span className="font-mono text-mono-md text-on-surface-variant">
-                  {activeRetailerStore.id}
-                </span>
-              </div>
-              <span className="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
-                Approved · Public on Marketplace
-              </span>
-            </section>
-
             {restockNotice && (
               <div
                 role="status"
-                className="rounded-md bg-success-container border border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm text-on-success-container"
+                className="rounded-2xl bg-success-container px-gutter-md py-3 flex items-center justify-between gap-gutter-sm text-on-success-container shadow-sm"
               >
-                <span className="font-label text-label-md">{restockNotice}</span>
+                <span className="font-label text-label-md font-semibold">{restockNotice}</span>
                 <button
                   type="button"
                   onClick={() => setRestockNotice("")}
-                  className="font-label text-label-sm underline"
+                  className="font-label text-label-sm underline shrink-0"
                 >
                   Dismiss
                 </button>
               </div>
             )}
 
+            {/* Top Action Row: Hero Manage Orders + 3 Square Quick Action Cards */}
+            <section className="grid grid-cols-3 lg:grid-cols-12 gap-2.5 sm:gap-3.5 items-stretch">
+              <Link
+                href="/owner/orders"
+                className="col-span-3 lg:col-span-6 glass-dark-green rounded-2xl p-5 text-white flex flex-col justify-between gap-4 hover:opacity-95 transition-opacity min-h-[142px]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-accent text-on-accent font-label text-[11px] font-bold shadow-sm tabular-nums">
+                    {needAcceptanceCount > 0
+                      ? `${needAcceptanceCount} New ${needAcceptanceCount === 1 ? "Order" : "Orders"} Waiting`
+                      : `${pendingOrders.length} Active ${pendingOrders.length === 1 ? "Order" : "Orders"}`}
+                  </span>
+                  <ArrowRight className="w-5 h-5 text-white/90 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-headline text-headline-md font-bold leading-tight">
+                    Manage Orders
+                  </h2>
+                  <p className="font-body text-body-sm text-white/85 mt-1">
+                    Accept incoming orders, pack items, and dispatch.
+                  </p>
+                </div>
+              </Link>
+
+              <Link
+                href="/owner/products/new"
+                className="col-span-1 lg:col-span-2 glass-card rounded-2xl p-3 sm:p-4 flex flex-col justify-between items-center lg:items-start text-center lg:text-left gap-2 hover:border-primary/40 transition-all"
+              >
+                <span className="w-10 h-10 rounded-xl bg-surface border border-outline-variant/60 text-primary flex items-center justify-center shrink-0">
+                  <PlusSquare className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
+                </span>
+                <div>
+                  <span className="font-headline text-[13px] sm:text-title-md font-semibold text-on-surface block">
+                    Add Product
+                  </span>
+                  <span className="hidden lg:block font-body text-[11px] text-on-surface-variant">
+                    List new SKU &amp; margin
+                  </span>
+                </div>
+              </Link>
+
+              <Link
+                href="/owner/inventory"
+                className="col-span-1 lg:col-span-2 glass-card rounded-2xl p-3 sm:p-4 flex flex-col justify-between items-center lg:items-start text-center lg:text-left gap-2 hover:border-error/40 transition-all"
+              >
+                <span className="w-10 h-10 rounded-xl bg-error-container text-error flex items-center justify-center shrink-0">
+                  <ClipboardPlus className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
+                </span>
+                <div>
+                  <span className="font-headline text-[13px] sm:text-title-md font-semibold text-on-surface block">
+                    Inventory
+                  </span>
+                  <span className="hidden lg:block font-body text-[11px] text-error font-medium tabular-nums">
+                    {outOfStockProducts.length + lowStockProducts.length} low-stock alerts
+                  </span>
+                </div>
+              </Link>
+
+              <Link
+                href="/owner/fresh-arrivals"
+                className="col-span-1 lg:col-span-2 glass-card rounded-2xl p-3 sm:p-4 flex flex-col justify-between items-center lg:items-start text-center lg:text-left gap-2 hover:border-success/40 transition-all"
+              >
+                <span className="w-10 h-10 rounded-xl bg-success-container text-success flex items-center justify-center shrink-0">
+                  <Leaf className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
+                </span>
+                <div>
+                  <span className="font-headline text-[13px] sm:text-title-md font-semibold text-on-surface block">
+                    Fresh Stock
+                  </span>
+                  <span className="hidden lg:block font-body text-[11px] text-on-surface-variant">
+                    Post morning produce
+                  </span>
+                </div>
+              </Link>
+            </section>
+
             {/* Business Overview KPIs */}
             {!isHydrated ? (
               <DashboardKpiSkeleton count={5} />
             ) : (
-            <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-gutter-md">
-              <article className="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface-variant">
-                  Today&apos;s sales
+            <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+              <article className="glass-card rounded-2xl p-4 flex flex-col gap-1">
+                <span className="font-label text-[12px] text-on-surface-variant">
+                  Today&apos;s Sales
                 </span>
-                <span className="font-headline text-headline-lg text-on-surface tabular-nums">
+                <span className="font-headline text-headline-md sm:text-headline-lg font-bold text-on-surface tabular-nums">
                   ₹{todaySalesTotal.toLocaleString("en-IN")}
                 </span>
-                <span className="font-body text-body-sm text-success">
+                <span className="font-label text-[11px] font-semibold text-success">
                   +12% vs yesterday
                 </span>
               </article>
 
-              <article className="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface-variant">
-                  Orders received
+              <article className="glass-card rounded-2xl p-4 flex flex-col gap-1">
+                <span className="font-label text-[12px] text-on-surface-variant">
+                  Orders Received
                 </span>
-                <span className="font-headline text-headline-lg text-on-surface tabular-nums">
+                <span className="font-headline text-headline-md sm:text-headline-lg font-bold text-on-surface tabular-nums">
                   {totalOrdersCount}
                 </span>
-                <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
+                <span className="font-body text-[11px] text-on-surface-variant tabular-nums">
                   Avg ₹
                   {Math.round(
                     todaySalesTotal / Math.max(1, totalOrdersCount)
@@ -372,230 +436,357 @@ export default function OwnerDashboardPage() {
                 </span>
               </article>
 
-              <article className="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface-variant">
-                  Pending orders
+              <article className="glass-card rounded-2xl p-4 flex flex-col gap-1">
+                <span className="font-label text-[12px] text-on-surface-variant">
+                  Pending Orders
                 </span>
-                <span className="font-headline text-headline-lg text-primary tabular-nums">
+                <span className="font-headline text-headline-md sm:text-headline-lg font-bold text-warning tabular-nums">
                   {pendingOrders.length}
                 </span>
-                <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
+                <span className="font-body text-[11px] text-on-surface-variant tabular-nums">
                   {needAcceptanceCount} need acceptance
                 </span>
               </article>
 
-              <article className="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface-variant">
-                  Completed
+              <article className="glass-card rounded-2xl p-4 flex flex-col gap-1">
+                <span className="font-label text-[12px] text-on-surface-variant">
+                  Completed Today
                 </span>
-                <span className="font-headline text-headline-lg text-on-surface tabular-nums">
+                <span className="font-headline text-headline-md sm:text-headline-lg font-bold text-on-surface tabular-nums">
                   {completedTodayCount}
                 </span>
-                <span className="font-body text-body-sm text-on-surface-variant">
+                <span className="font-body text-[11px] text-on-surface-variant">
                   Collected / delivered
                 </span>
               </article>
 
-              <article className="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs col-span-2 md:col-span-1">
-                <span className="font-label text-label-md text-on-surface-variant">
-                  Low-stock items
+              <article className="glass-card rounded-2xl p-4 flex flex-col gap-1 col-span-2 md:col-span-1">
+                <span className="font-label text-[12px] text-on-surface-variant">
+                  Low-Stock Alerts
                 </span>
-                <span className="font-headline text-headline-lg text-error tabular-nums">
+                <span className="font-headline text-headline-md sm:text-headline-lg font-bold text-error tabular-nums">
                   {outOfStockProducts.length + lowStockProducts.length}
                 </span>
-                <span className="font-body text-body-sm text-error tabular-nums">
+                <span className="font-label text-[11px] font-semibold text-error tabular-nums">
                   {outOfStockProducts.length} out of stock
                 </span>
               </article>
             </section>
             )}
 
-            {/* Current Order Queue + Inventory Alerts */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-              <div className="lg:col-span-8 flex flex-col gap-gutter-md min-w-0">
-                <div className="flex items-center justify-between gap-gutter-sm">
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    Current order queue
-                  </h2>
-                  <Link
-                    href="/owner/orders"
-                    className="font-label text-label-md text-primary hover:underline"
-                  >
-                    Manage all orders
-                  </Link>
-                </div>
+            {/* Current Order Queue (Table on desktop, Action Cards on mobile) + Low-Stock Rail */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div className="lg:col-span-8 flex flex-col gap-3 min-w-0">
+                <div className="glass-strong rounded-2xl p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-headline text-title-lg font-bold text-on-surface">
+                      Incoming Orders
+                    </h2>
+                    <Link
+                      href="/owner/orders"
+                      className="font-label text-label-sm font-semibold text-primary hover:underline"
+                    >
+                      View All
+                    </Link>
+                  </div>
 
-                <div className="w-full overflow-x-auto rounded-md border border-outline-variant bg-surface">
-                  <table className="w-full text-left border-collapse min-w-[540px]">
-                    <thead className="bg-surface-container border-b border-outline-variant">
-                      <tr>
-                        <th
-                          scope="col"
-                          className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant"
-                        >
-                          Order
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant"
-                        >
-                          Customer
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant"
-                        >
-                          Items &amp; Total
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant"
-                        >
-                          Status
-                        </th>
-                        <th
-                          scope="col"
-                          className="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant"
-                        >
-                          Action
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-outline-variant">
-                      {queueOrders.length > 0 ? (
-                        queueOrders.map((order) => {
-                          const count = order.items.reduce(
-                            (acc, i) => acc + i.quantity,
-                            0
-                          );
-                          return (
-                            <tr key={order.id}>
-                              <td className="px-gutter-lg py-gutter-md font-mono text-mono-md text-on-surface tabular-nums">
-                                <span>#{order.id}</span>
-                                <span className="block font-body text-body-sm text-on-surface-variant">
-                                  {order.createdAtLabel}
-                                </span>
-                              </td>
-                              <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface">
-                                <span>{order.customerName}</span>
-                                <span className="block text-body-sm text-on-surface-variant">
-                                  {order.paymentLabel}
-                                </span>
-                              </td>
-                              <td className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface tabular-nums">
-                                {count} {count === 1 ? "item" : "items"} · ₹
-                                {order.total}
-                              </td>
-                              <td className="px-gutter-lg py-gutter-md">
-                                <OrderStatusBadge status={order.status} />
-                              </td>
-                              <td className="px-gutter-lg py-gutter-md">
-                                {order.status === "new" && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      updateOrderStatus(order.id, "preparing")
-                                    }
-                                    className="px-gutter-md py-1.5 rounded bg-primary text-on-primary font-label text-label-sm hover:opacity-90"
-                                  >
-                                    Accept
-                                  </button>
-                                )}
-                                {order.status === "preparing" && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      updateOrderStatus(order.id, "ready")
-                                    }
-                                    className="px-gutter-md py-1.5 rounded border border-primary text-primary font-label text-label-sm hover:bg-secondary-container"
-                                  >
-                                    Mark ready
-                                  </button>
-                                )}
-                                {order.status === "ready" && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      updateOrderStatus(order.id, "collected")
-                                    }
-                                    className="px-gutter-md py-1.5 rounded border border-outline-variant text-on-surface font-label text-label-sm hover:bg-surface-container"
-                                  >
-                                    Mark collected
-                                  </button>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })
-                      ) : (
-                        <tr>
-                          <td
-                            colSpan={5}
-                            className="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-on-surface-variant"
+                  {/* Mobile Stacked Action Cards (Matches Stitch retailer_dashboard_mobile) */}
+                  <div className="md:hidden flex flex-col gap-2.5">
+                    {queueOrders.length > 0 ? (
+                      queueOrders.map((order) => {
+                        const count = order.items.reduce(
+                          (acc, i) => acc + i.quantity,
+                          0
+                        );
+                        return (
+                          <article
+                            key={order.id}
+                            className="rounded-2xl bg-surface/90 border border-outline-variant/60 p-3.5 flex flex-col gap-3"
                           >
-                            All active orders for {activeRetailerStore.name} are
-                            complete.
-                          </td>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-mono-sm text-on-surface-variant">
+                                #{order.id}
+                              </span>
+                              <OrderStatusBadge status={order.status} />
+                            </div>
+
+                            <div>
+                              <h3 className="font-headline text-title-md font-bold text-on-surface tabular-nums">
+                                {order.customerName} · ₹{order.total}
+                              </h3>
+                              <p className="font-body text-[12px] text-on-surface-variant">
+                                {count} {count === 1 ? "item" : "items"} ·{" "}
+                                {order.fulfillmentType === "delivery"
+                                  ? "Delivery"
+                                  : `Pickup ${order.pickupSlot}`}{" "}
+                                · {order.paymentLabel}
+                              </p>
+                            </div>
+
+                            {order.status === "new" && (
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateOrderStatus(order.id, "cancelled")
+                                  }
+                                  className="min-h-[44px] rounded-full border border-error text-error bg-surface font-label text-label-sm font-semibold hover:bg-error-container/50 transition-colors"
+                                >
+                                  Reject
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateOrderStatus(order.id, "preparing")
+                                  }
+                                  className="min-h-[44px] rounded-full bg-primary text-on-primary font-label text-label-sm font-semibold hover:opacity-92 transition-opacity"
+                                >
+                                  Accept Order
+                                </button>
+                              </div>
+                            )}
+                            {order.status === "preparing" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateOrderStatus(order.id, "ready")
+                                }
+                                className="w-full min-h-[44px] rounded-full bg-primary-container text-primary font-label text-label-sm font-semibold hover:bg-primary hover:text-white transition-colors"
+                              >
+                                Mark Ready for Pickup
+                              </button>
+                            )}
+                            {order.status === "ready" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateOrderStatus(order.id, "collected")
+                                }
+                                className="w-full min-h-[44px] rounded-full bg-success-container text-on-success-container font-label text-label-sm font-semibold"
+                              >
+                                Mark Collected
+                              </button>
+                            )}
+                          </article>
+                        );
+                      })
+                    ) : (
+                      <p className="py-6 text-center font-body text-body-sm text-on-surface-variant">
+                        All active orders for {activeRetailerStore.name} are complete.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Desktop Clean Queue Table */}
+                  <div className="hidden md:block w-full overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-outline-variant/60">
+                          <th
+                            scope="col"
+                            className="pb-2.5 pr-3 font-label text-[12px] text-on-surface-variant"
+                          >
+                            Order ID
+                          </th>
+                          <th
+                            scope="col"
+                            className="pb-2.5 px-3 font-label text-[12px] text-on-surface-variant"
+                          >
+                            Customer
+                          </th>
+                          <th
+                            scope="col"
+                            className="pb-2.5 px-3 font-label text-[12px] text-on-surface-variant"
+                          >
+                            Fulfilment
+                          </th>
+                          <th
+                            scope="col"
+                            className="pb-2.5 px-3 font-label text-[12px] text-on-surface-variant"
+                          >
+                            Total
+                          </th>
+                          <th
+                            scope="col"
+                            className="pb-2.5 px-3 font-label text-[12px] text-on-surface-variant"
+                          >
+                            Status
+                          </th>
+                          <th
+                            scope="col"
+                            className="pb-2.5 pl-3 text-right font-label text-[12px] text-on-surface-variant"
+                          >
+                            Action
+                          </th>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant/50">
+                        {queueOrders.length > 0 ? (
+                          queueOrders.map((order) => {
+                            const count = order.items.reduce(
+                              (acc, i) => acc + i.quantity,
+                              0
+                            );
+                            return (
+                              <tr key={order.id}>
+                                <td className="py-3.5 pr-3 font-mono text-mono-sm text-on-surface tabular-nums">
+                                  #{order.id}
+                                </td>
+                                <td className="py-3.5 px-3 font-body text-body-md text-on-surface">
+                                  <span className="font-semibold block">{order.customerName}</span>
+                                  <span className="block text-[12px] text-on-surface-variant">
+                                    {count} items · {order.paymentLabel}
+                                  </span>
+                                </td>
+                                <td className="py-3.5 px-3 font-body text-[12px] text-on-surface-variant">
+                                  {order.fulfillmentType === "delivery"
+                                    ? `Delivery · ${order.createdAtLabel}`
+                                    : `Pickup · ${order.pickupSlot}`}
+                                </td>
+                                <td className="py-3.5 px-3 font-headline text-label-lg font-bold text-on-surface tabular-nums">
+                                  ₹{order.total}
+                                </td>
+                                <td className="py-3.5 px-3">
+                                  <OrderStatusBadge status={order.status} />
+                                </td>
+                                <td className="py-3.5 pl-3 text-right">
+                                  {order.status === "new" && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateOrderStatus(order.id, "preparing")
+                                      }
+                                      className="min-h-[36px] px-4 rounded-full bg-primary text-on-primary font-label text-label-sm font-semibold hover:opacity-90"
+                                    >
+                                      Accept
+                                    </button>
+                                  )}
+                                  {order.status === "preparing" && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateOrderStatus(order.id, "ready")
+                                      }
+                                      className="min-h-[36px] px-3.5 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-sm font-semibold hover:border-primary hover:text-primary"
+                                    >
+                                      Mark Ready
+                                    </button>
+                                  )}
+                                  {order.status === "ready" && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateOrderStatus(order.id, "collected")
+                                      }
+                                      className="min-h-[36px] px-3.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm font-semibold"
+                                    >
+                                      Mark Collected
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        ) : (
+                          <tr>
+                            <td
+                              colSpan={6}
+                              className="py-8 text-center font-body text-body-md text-on-surface-variant"
+                            >
+                              All active orders for {activeRetailerStore.name} are complete.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
 
-              {/* Inventory Alerts */}
-              <aside className="lg:col-span-4 flex flex-col gap-gutter-md">
-                <div className="flex items-center justify-between gap-gutter-sm">
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    Inventory alerts
-                  </h2>
-                  <Link
-                    href="/owner/inventory"
-                    className="font-label text-label-md text-primary hover:underline"
-                  >
-                    Restock
-                  </Link>
-                </div>
+              {/* Right Rail: Low-Stock Alerts & Customer Rating */}
+              <aside className="lg:col-span-4 flex flex-col gap-3.5">
+                <div className="glass-strong rounded-2xl p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-headline text-title-md font-bold text-on-surface">
+                      Low-Stock Alerts
+                    </h2>
+                    <Link
+                      href="/owner/inventory"
+                      className="font-label text-label-sm font-semibold text-primary hover:underline"
+                    >
+                      Restock All
+                    </Link>
+                  </div>
 
-                <div className="rounded-md bg-surface border border-outline-variant divide-y divide-outline-variant">
-                  {alertProducts.length > 0 ? (
-                    alertProducts.map((p) => {
-                      const isZero = p.stockQty <= 0;
-                      return (
-                        <div
-                          key={p.id}
-                          className="p-gutter-md flex items-center justify-between gap-gutter-sm"
-                        >
-                          <div className="min-w-0">
-                            <span className="font-label text-label-lg text-on-surface block truncate">
-                              {p.name} ({p.packSize})
-                            </span>
-                            <span
-                              className={`font-body text-body-sm tabular-nums ${
-                                isZero ? "text-error" : "text-on-surface-variant"
-                              }`}
-                            >
-                              {p.stockQty} {p.unit} left (Min:{" "}
-                              {p.minStockThreshold})
-                            </span>
-                          </div>
-                          <span
-                            className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm shrink-0 ${
+                  <div className="flex flex-col gap-2">
+                    {alertProducts.length > 0 ? (
+                      alertProducts.map((p) => {
+                        const isZero = p.stockQty <= 0;
+                        return (
+                          <div
+                            key={p.id}
+                            className={`rounded-xl p-3 flex items-center justify-between gap-2 ${
                               isZero
-                                ? "bg-error-container text-on-error-container"
-                                : "bg-warning-container text-on-warning-container"
+                                ? "bg-error-container/75"
+                                : "bg-warning-container/60"
                             }`}
                           >
-                            {isZero ? "Out of stock" : "Low stock"}
-                          </span>
-                        </div>
+                            <div className="min-w-0">
+                              <span className="font-label text-label-md font-semibold text-on-surface block truncate">
+                                {p.name} ({p.packSize})
+                              </span>
+                              <span
+                                className={`font-body text-[12px] tabular-nums ${
+                                  isZero ? "text-error" : "text-on-warning-container"
+                                }`}
+                              >
+                                {p.stockQty} {p.unit} left (Min: {p.minStockThreshold})
+                              </span>
+                            </div>
+                            <Link
+                              href="/owner/inventory"
+                              className="min-h-[34px] px-3 rounded-full bg-surface text-on-surface font-label text-[12px] font-semibold inline-flex items-center shrink-0 hover:bg-primary hover:text-white transition-colors"
+                            >
+                              + Stock
+                            </Link>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="p-4 text-center font-body text-body-sm text-success">
+                        All products are well stocked.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Compact Customer Rating Card (Matches Stitch right rail) */}
+                <div className="glass-card rounded-2xl p-4 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-headline text-title-md font-bold text-on-surface">
+                      Customer Rating
+                    </h2>
+                    <span className="inline-flex items-center gap-1 font-label text-label-sm font-bold text-on-surface tabular-nums">
+                      <Star className="w-3.5 h-3.5 fill-accent text-accent" />
+                      {activeRetailerStore.rating ?? "New"}
+                      {activeRetailerStore.reviewCount ? ` (${activeRetailerStore.reviewCount})` : ""}
+                    </span>
+                  </div>
+                  {(() => {
+                    const revs = getStoreReviews(activeRetailerStore.id);
+                    if (revs.length === 0) {
+                      return (
+                        <p className="font-body text-body-sm text-on-surface-variant">
+                          Verified customer feedback will appear after orders are completed.
+                        </p>
                       );
-                    })
-                  ) : (
-                    <div className="p-gutter-lg text-center font-body text-body-sm text-success">
-                      All products are well stocked.
-                    </div>
-                  )}
+                    }
+                    return (
+                      <p className="font-body text-body-sm text-on-surface-variant italic">
+                        &ldquo;{revs[0].comment}&rdquo; — {revs[0].customerName}
+                      </p>
+                    );
+                  })()}
                 </div>
               </aside>
             </section>
@@ -724,14 +915,16 @@ export default function OwnerDashboardPage() {
       {/* Owner AI Assistant Modal (Confirmation Required) */}
       {aiModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-lg"
+          onClick={() => setAiModalOpen(false)}
+          className="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-gutter-lg"
           role="presentation"
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="owner-ai-title"
-            className="w-full max-w-lg rounded-lg bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md floating-elevation"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg glass-strong rounded-2xl p-gutter-lg flex flex-col gap-gutter-md floating-elevation"
           >
             <div className="flex items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-gutter-sm">

@@ -38,6 +38,7 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { FloatingAssistantButton } from "@/components/ui/FloatingAssistantButton";
 import { AccountAvatar } from "@/components/ui/AccountAvatar";
 import { AccountMenu } from "@/components/ui/AccountMenu";
 import { ApnaBazaarAssistantAvatar } from "@/components/ui/ApnaBazaarAssistantAvatar";
@@ -384,13 +385,13 @@ export function CustomerShell({
 
   return (
     <div
-      className={`min-h-screen flex flex-col bg-background text-on-background ${
-        hideBottomNav ? "" : "pb-20 md:pb-0"
+      className={`min-h-screen flex flex-col text-on-background ${
+        hideBottomNav ? "" : "pb-36 md:pb-10"
       }`}
     >
-      {/* Top Marketplace Navigation */}
-      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
-        <div className="max-w-7xl mx-auto px-page-margin md:px-gutter-xl py-2.5 flex flex-col gap-2">
+      {/* Top Floating Frosted Glass Marketplace Navigation */}
+      <header className="sticky top-0 z-30 px-2 pt-2 md:px-4 md:pt-3">
+        <div className="max-w-7xl mx-auto glass-strong rounded-2xl px-2.5 sm:px-3 md:px-gutter-lg py-2 sm:py-2.5 flex flex-col gap-2">
           {/* Primary Row: Menu + Logo + Location + Search (desktop) + Right Utilities */}
           <div className="flex items-center justify-between gap-gutter-sm lg:gap-gutter-md">
             <div className="flex items-center gap-2 min-w-0 shrink-0">
@@ -527,6 +528,7 @@ export function CustomerShell({
                     name={customerProfile.name}
                     idCode={customerProfile.id}
                     initials={customerInitials}
+                    avatarUrl="/images/stitch/customer-avatar.png"
                     subtitle={customerProfile.email || customerProfile.phone}
                   />
                 </>
@@ -646,65 +648,56 @@ export function CustomerShell({
 
       <CustomerFooter />
 
-      {/* Floating Bazaar Buddy Shortcut */}
+      {/* Floating Bazaar Buddy AI Assistant (Positioned dynamically above bottom nav) */}
       {!isAssistant && !hideBottomNav && (
-        <Link
-          href="/assistant"
-          aria-label="Ask Bazaar Buddy AI Assistant"
-          className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-20 inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-surface border border-primary/35 floating-elevation hover:border-primary transition-colors"
-        >
-          <ApnaBazaarAssistantAvatar size="sm" />
-          <span className="font-label text-label-sm text-primary hidden sm:inline">
-            Bazaar Buddy
-          </span>
-        </Link>
+        <FloatingAssistantButton role="customer" desktopBreakpoint="md" />
       )}
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Floating Glass Bottom Navigation */}
       {!hideBottomNav && (
         <nav
           aria-label="Mobile bottom navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-surface border-t border-outline-variant px-gutter-xs flex items-center"
+          className="md:hidden fixed bottom-2 left-2.5 right-2.5 z-30 glass-strong rounded-2xl px-1.5 py-1.5 safe-area-pb floating-elevation"
         >
-          <div className="grid grid-cols-5 w-full items-center text-center">
+          <div className="grid grid-cols-5 w-full items-center text-center gap-0.5">
             <Link
               href="/home"
-              className={`flex flex-col items-center gap-0.5 py-1 ${
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-xl transition-colors ${
                 isHome
-                  ? "text-primary font-semibold"
+                  ? "bg-primary/12 text-primary font-semibold"
                   : "text-on-surface-variant hover:text-primary"
               }`}
             >
               <Home className="w-[19px] h-[19px]" strokeWidth={isHome ? 2.2 : 1.85} aria-hidden="true" />
-              <span className="font-label text-label-sm">Home</span>
+              <span className="font-label text-[11px] leading-tight">Home</span>
             </Link>
             <Link
               href="/stores"
-              className={`flex flex-col items-center gap-0.5 py-1 ${
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-xl transition-colors ${
                 isStores
-                  ? "text-primary font-semibold"
+                  ? "bg-primary/12 text-primary font-semibold"
                   : "text-on-surface-variant hover:text-primary"
               }`}
             >
               <StoreIcon className="w-[19px] h-[19px]" strokeWidth={isStores ? 2.2 : 1.85} aria-hidden="true" />
-              <span className="font-label text-label-sm">Stores</span>
+              <span className="font-label text-[11px] leading-tight">Stores</span>
             </Link>
             <Link
               href="/catalogue"
-              className={`flex flex-col items-center gap-0.5 py-1 ${
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-xl transition-colors ${
                 isCatalogue
-                  ? "text-primary font-semibold"
+                  ? "bg-primary/12 text-primary font-semibold"
                   : "text-on-surface-variant hover:text-primary"
               }`}
             >
               <LayoutGrid className="w-[19px] h-[19px]" strokeWidth={isCatalogue ? 2.2 : 1.85} aria-hidden="true" />
-              <span className="font-label text-label-sm">Browse</span>
+              <span className="font-label text-[11px] leading-tight">Browse</span>
             </Link>
             <Link
               href="/cart"
-              className={`relative flex flex-col items-center gap-0.5 py-1 ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-xl transition-colors ${
                 isCart
-                  ? "text-primary font-semibold"
+                  ? "bg-primary/12 text-primary font-semibold"
                   : "text-on-surface-variant hover:text-primary"
               }`}
             >
@@ -713,19 +706,19 @@ export function CustomerShell({
                 {cartTotals.itemCount > 0 && (
                   <span
                     aria-hidden="true"
-                    className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-accent text-on-accent text-[10px] font-semibold leading-4 tabular-nums"
+                    className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-accent text-on-accent text-[10px] font-bold leading-4 tabular-nums"
                   >
                     {cartTotals.itemCount}
                   </span>
                 )}
               </span>
-              <span className="font-label text-label-sm">Cart</span>
+              <span className="font-label text-[11px] leading-tight">Cart</span>
             </Link>
             <Link
               href="/account"
-              className={`flex flex-col items-center gap-0.5 py-1 ${
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-[46px] rounded-xl transition-colors ${
                 isAccount
-                  ? "text-primary font-semibold"
+                  ? "bg-primary/12 text-primary font-semibold"
                   : "text-on-surface-variant hover:text-primary"
               }`}
             >
@@ -874,9 +867,13 @@ export function CustomerShell({
           role="dialog"
           aria-modal="true"
           aria-labelledby="location-modal-title"
-          className="fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-page-margin"
+          onClick={() => setLocationModalOpen(false)}
+          className="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-page-margin"
         >
-          <div className="w-full max-w-md rounded-lg bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md floating-elevation">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md glass-strong rounded-2xl p-gutter-lg flex flex-col gap-gutter-md floating-elevation"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="location-modal-title"

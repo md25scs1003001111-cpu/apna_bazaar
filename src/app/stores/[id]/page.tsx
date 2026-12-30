@@ -451,7 +451,7 @@ function StoreDetailContent() {
                     type="button"
                     onClick={() => setReviewRating(star)}
                     aria-label={`Rate ${star} stars`}
-                    className={`p-1.5 rounded border ${
+                    className={`w-11 h-11 inline-flex items-center justify-center rounded-xl border transition-colors ${
                       reviewRating >= star
                         ? "border-accent bg-accent-container text-on-accent-container"
                         : "border-outline-variant bg-surface text-muted"

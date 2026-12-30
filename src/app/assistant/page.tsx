@@ -7,81 +7,11 @@ import { ArrowLeft, Mic, Send, ShoppingBag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ApnaBazaarAssistantAvatar } from "@/components/ui/ApnaBazaarAssistantAvatar";
 import { useStore } from "@/context/StoreContext";
-import { ResolvedStoreProduct } from "@/types";
-
-interface MatchedGroceryLine {
-  product: ResolvedStoreProduct;
-  quantity: number;
-  detailLabel: string;
-  lineTotal: number;
-}
-
-const SUGGESTED_PROMPTS = [
-  "Mujhe 1 kg chawal, 2 litre doodh aur 500 gram chini chahiye.",
-  "5 kg atta aur 1 L sarso tel",
-  "Fresh tamatar aur pyaaz 1 kg",
-];
-
-function parseSimulatedQuery(
-  query: string,
-  products: ResolvedStoreProduct[]
-): MatchedGroceryLine[] {
-  const q = query.toLowerCase();
-  const matches: MatchedGroceryLine[] = [];
-
-  const pushMatch = (
-    id: string,
-    qty: number,
-    detailLabel: string,
-    lineTotal: number
-  ) => {
-    const product = products.find(
-      (p) => p.id === id && !p.isArchived && p.isAvailable && p.stockQty > 0
-    );
-    if (product && !matches.some((m) => m.product.id === product.id)) {
-      matches.push({ product, quantity: qty, detailLabel, lineTotal });
-    }
-  };
-
-  if (q.includes("chawal") || q.includes("rice")) {
-    pushMatch("prod-basmati-rice", 1, "1 kg · In stock", 110);
-  }
-  if (q.includes("doodh") || q.includes("milk")) {
-    pushMatch("prod-milk", 2, "2 L (2 × 1 L) · In stock", 108);
-  }
-  if (q.includes("chini") || q.includes("cheeni") || q.includes("sugar")) {
-    pushMatch("prod-sugar", 1, "500 g · In stock", 26);
-  }
-  if (q.includes("atta") || q.includes("aata")) {
-    pushMatch("prod-chakki-atta", 1, "5 kg pack · In stock", 245);
-  }
-  if (q.includes("tel") || q.includes("sarso") || q.includes("oil")) {
-    pushMatch("prod-mustard-oil", 1, "1 L bottle · In stock", 172);
-  }
-  if (q.includes("tamatar") || q.includes("tomato")) {
-    pushMatch("prod-tomatoes", 1, "1 kg · In stock", 42);
-  }
-  if (q.includes("pyaaz") || q.includes("onion")) {
-    pushMatch("prod-onions", 1, "1 kg · In stock", 38);
-  }
-  if (q.includes("dal") || q.includes("toor") || q.includes("arhar")) {
-    pushMatch("prod-toor-dal", 1, "1 kg pack · In stock", 168);
-  }
-  if (q.includes("haldi") || q.includes("turmeric")) {
-    pushMatch("prod-haldi", 1, "200 g pouch · In stock", 64);
-  }
-  if (q.includes("chai") || q.includes("tea")) {
-    pushMatch("prod-tea-gold", 1, "500 g box · In stock", 275);
-  }
-
-  // Fallback general staples match if unrecognized
-  if (matches.length === 0) {
-    pushMatch("prod-toor-dal", 1, "1 kg pack · In stock", 168);
-    pushMatch("prod-haldi", 1, "200 g pouch · In stock", 64);
-  }
-
-  return matches;
-}
+import {
+  ASSISTANT_LANGUAGES,
+  CUSTOMER_SUGGESTED_PROMPTS as SUGGESTED_PROMPTS,
+  parseCustomerQuery as parseSimulatedQuery,
+} from "@/lib/assistantLogic";
 
 export default function CustomerAssistantPage() {
   const router = useRouter();
@@ -149,23 +79,23 @@ export default function CustomerAssistantPage() {
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-background">
       {/* Contextual Assistant Header */}
-      <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
-        <div className="max-w-3xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
-          <div className="flex items-center gap-gutter-sm">
+      <header className="sticky top-0 z-30 px-2 pt-2">
+        <div className="max-w-3xl mx-auto glass-strong rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/home"
               aria-label="Back to storefront"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container shrink-0"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-on-surface hover:border-primary shrink-0"
             >
               <ArrowLeft className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
             </Link>
             <ApnaBazaarAssistantAvatar size="md" />
-            <div>
-              <h1 className="font-headline text-title-md text-on-surface">
-                Bazaar Buddy · AI Shopping Assistant
+            <div className="min-w-0">
+              <h1 className="font-headline text-title-md font-bold text-on-surface truncate">
+                Bazaar Buddy
               </h1>
-              <span className="font-body text-body-sm text-on-surface-variant">
-                Type or preview in Hindi, Hinglish, or English (Simulated UI)
+              <span className="font-body text-[12px] text-on-surface-variant block truncate">
+                Hindi · English · Hinglish · Urdu · Bhojpuri · Maithili
               </span>
             </div>
           </div>
@@ -174,16 +104,50 @@ export default function CustomerAssistantPage() {
             aria-label="Assistant language"
             value={assistantLang}
             onChange={(e) => setAssistantLang(e.target.value)}
-            className="rounded border border-outline-variant bg-surface-container px-gutter-sm py-gutter-xs font-label text-label-sm text-on-surface"
+            className="min-h-[40px] rounded-full border border-outline-variant bg-surface px-3 font-label text-label-sm font-semibold text-on-surface focus:border-primary focus:outline-none"
           >
-            <option value="Hinglish">Hinglish</option>
-            <option value="हिन्दी">हिन्दी</option>
-            <option value="English">English</option>
+            {ASSISTANT_LANGUAGES.map((lang) => (
+              <option key={lang.value} value={lang.value}>
+                {lang.label}
+              </option>
+            ))}
           </select>
         </div>
       </header>
 
-      <main className="flex-1 max-w-3xl w-full mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+      <main className="flex-1 max-w-3xl w-full mx-auto px-3 py-4 flex flex-col gap-4">
+        {/* Welcome Banner */}
+        <div className="glass-card rounded-2xl p-4 flex items-start gap-3">
+          <ApnaBazaarAssistantAvatar size="sm" />
+          <div className="min-w-0">
+            <p className="font-body text-body-md font-medium text-on-surface">
+              Namaste! I&apos;m Bazaar Buddy. How can I help you shop today?
+            </p>
+            <p className="font-body text-[12px] text-on-surface-variant mt-0.5">
+              Simulated preview ({assistantLang}) — supports quick discovery, price comparison, lists, and cart confirmation.
+            </p>
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { label: "Find a Product", href: "/catalogue" },
+            { label: "Compare Prices", href: "/cart#compare" },
+            { label: "Build My Shopping List", href: "/lists" },
+            { label: "Track My Order", href: "/orders" },
+            { label: "Help Me Save Money", href: "/account#insights" },
+          ].map((qa) => (
+            <Link
+              key={qa.label}
+              href={qa.href}
+              className="min-h-[38px] inline-flex items-center px-3.5 rounded-full glass-card text-primary font-label text-label-sm font-semibold hover:border-primary/50"
+            >
+              {qa.label}
+            </Link>
+          ))}
+        </div>
+
         {/* Suggested Prompts */}
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <span className="font-label text-label-sm text-on-surface-variant">
@@ -194,7 +158,7 @@ export default function CustomerAssistantPage() {
               key={prompt}
               type="button"
               onClick={() => handleRunPrompt(prompt)}
-              className="px-gutter-sm py-1 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:border-primary"
+              className="min-h-[38px] px-3 rounded-full border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:border-primary"
             >
               &ldquo;{prompt}&rdquo;
             </button>

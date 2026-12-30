@@ -24,7 +24,7 @@ export function NotificationPopover({ role }: { role: UserRole }) {
 
   useEffect(() => {
     if (!open) return;
-    const onDocClick = (e: MouseEvent) => {
+    const onDocClick = (e: PointerEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
@@ -32,10 +32,10 @@ export function NotificationPopover({ role }: { role: UserRole }) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("pointerdown", onDocClick);
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("pointerdown", onDocClick);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
@@ -60,7 +60,7 @@ export function NotificationPopover({ role }: { role: UserRole }) {
         onClick={() => setOpen((v) => !v)}
         aria-label={`Notifications, ${unreadCount} unread`}
         aria-expanded={open}
-        className="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container hover:border-primary transition-colors duration-state-change"
+        className="relative inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant bg-surface text-on-surface hover:bg-surface-container hover:border-primary transition-colors duration-state-change"
       >
         <Bell className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
         {unreadCount > 0 && (

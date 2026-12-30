@@ -60,6 +60,11 @@ export default function CustomerRegisterPage() {
   const [createdCustomerId, setCreatedCustomerId] = useState("");
 
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [step]);
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -198,44 +203,53 @@ export default function CustomerRegisterPage() {
   };
 
   const handleCompleteRegistration = (overrideLoc?: GeoLocationInfo) => {
-    const finalLoc =
-      overrideLoc ??
-      locationInfo ?? {
-        label: `${area}, ${city} ${pinCode}`,
-        area,
-        city,
-        pinCode,
-        source: locationMode === "skipped" ? "skipped" : "manual",
-      };
+    if (isSubmitting) return;
+    setError("");
+    setIsSubmitting(true);
+    try {
+      const finalLoc =
+        overrideLoc ??
+        locationInfo ?? {
+          label: `${area}, ${city} ${pinCode}`,
+          area,
+          city,
+          pinCode,
+          source: locationMode === "skipped" ? "skipped" : "manual",
+        };
 
-    const digits = mobile.replace(/\D/g, "").slice(-10);
-    const formattedMobile = `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
+      const digits = mobile.replace(/\D/g, "").slice(-10);
+      const formattedMobile = `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
 
-    const created = registerCustomer({
-      fullName,
-      mobile: formattedMobile,
-      email: email.trim() || undefined,
-      address: {
-        houseNumber: houseNumber.trim(),
-        street: street.trim(),
-        area: area.trim(),
-        landmark: landmark.trim() || undefined,
-        city: city.trim(),
-        state: stateName.trim(),
-        pinCode: pinCode.trim(),
-        addressType,
-      },
-      location: finalLoc,
-    });
+      const created = registerCustomer({
+        fullName,
+        mobile: formattedMobile,
+        email: email.trim() || undefined,
+        address: {
+          houseNumber: houseNumber.trim(),
+          street: street.trim(),
+          area: area.trim(),
+          landmark: landmark.trim() || undefined,
+          city: city.trim(),
+          state: stateName.trim(),
+          pinCode: pinCode.trim(),
+          addressType,
+        },
+        location: finalLoc,
+      });
 
-    // Clear sensitive password/OTP from memory immediately
-    setPassword("");
-    setConfirmPassword("");
-    setMockOtp("");
-    setOtpInput("");
+      // Clear sensitive password/OTP from memory immediately
+      setPassword("");
+      setConfirmPassword("");
+      setMockOtp("");
+      setOtpInput("");
 
-    setCreatedCustomerId(created.id);
-    setStep(5);
+      setCreatedCustomerId(created.id);
+      setIsSubmitting(false);
+      setStep(5);
+    } catch {
+      setIsSubmitting(false);
+      setError("Could not complete registration. Please try again.");
+    }
   };
 
   const stepsMeta = [
@@ -250,15 +264,15 @@ export default function CustomerRegisterPage() {
     <RoleGuard allowedRole="customer">
     <div className="min-h-screen bg-background text-on-background flex flex-col">
       <header className="bg-surface border-b border-outline-variant">
-        <div className="max-w-3xl mx-auto px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
-          <Link href="/auth/customer" className="flex items-center gap-gutter-sm">
+        <div className="max-w-3xl mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+          <Link href="/auth/customer" className="flex items-center gap-gutter-sm shrink-0">
             <BrandLogo size="sm" />
             <span className="font-headline text-title-md text-on-surface">
               Apna Bazaar
             </span>
           </Link>
           <span className="px-gutter-sm py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">
-            Customer Registration · Step {step} of 5
+            Step {step} of 5 · {stepsMeta[step - 1]}
           </span>
         </div>
       </header>
@@ -300,7 +314,7 @@ export default function CustomerRegisterPage() {
         {step === 1 && (
           <form
             onSubmit={handleStep1Next}
-            className="rounded-lg bg-surface border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+            className="rounded-lg bg-surface border border-outline-variant p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md"
             noValidate
           >
             <div>
@@ -319,10 +333,12 @@ export default function CustomerRegisterPage() {
               </span>
               <input
                 type="text"
+                autoComplete="name"
+                enterKeyHint="next"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Rohan Kulkarni"
-                className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </label>
 
@@ -333,11 +349,13 @@ export default function CustomerRegisterPage() {
                 </span>
                 <input
                   type="tel"
-                  inputMode="numeric"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  enterKeyHint="next"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
                   placeholder="10-digit Indian mobile"
-                  className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-base md:text-body-md text-on-surface tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </label>
 
@@ -347,10 +365,12 @@ export default function CustomerRegisterPage() {
                 </span>
                 <input
                   type="email"
+                  autoComplete="email"
+                  enterKeyHint="next"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="rohan@example.in"
-                  className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </label>
             </div>
@@ -372,16 +392,18 @@ export default function CustomerRegisterPage() {
                 <div className="relative flex items-center">
                   <input
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    enterKeyHint="next"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min 8 characters"
-                    className="w-full rounded border border-outline-variant bg-surface pl-gutter-md pr-10 py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full min-h-[44px] rounded border border-outline-variant bg-surface pl-gutter-md pr-12 py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2 text-on-surface-variant"
+                    className="absolute right-0 w-11 h-11 flex items-center justify-center text-on-surface-variant"
                   >
                     {showPassword ? (
                       <EyeOff className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
@@ -398,10 +420,12 @@ export default function CustomerRegisterPage() {
                 </span>
                 <input
                   type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  enterKeyHint="done"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-base md:text-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </label>
             </div>
@@ -412,16 +436,16 @@ export default function CustomerRegisterPage() {
               </p>
             )}
 
-            <div className="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
               <Link
                 href="/auth/customer/login"
-                className="font-label text-label-md text-primary hover:underline"
+                className="min-h-[44px] inline-flex items-center justify-center sm:justify-start font-label text-label-md text-primary hover:underline"
               >
                 Already have an account?
               </Link>
               <button
                 type="submit"
-                className="px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
               >
                 Continue to Mobile Verification
               </button>
@@ -433,7 +457,7 @@ export default function CustomerRegisterPage() {
         {step === 2 && (
           <form
             onSubmit={handleStep2Verify}
-            className="rounded-lg bg-surface border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+            className="rounded-lg bg-surface border border-outline-variant p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md"
             noValidate
           >
             <div>
@@ -481,11 +505,13 @@ export default function CustomerRegisterPage() {
               <input
                 type="text"
                 inputMode="numeric"
+                autoComplete="one-time-code"
+                enterKeyHint="done"
                 maxLength={6}
                 value={otpInput}
                 onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
                 placeholder="6-digit code"
-                className="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface tracking-widest focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full min-h-[44px] rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-base md:text-mono-md text-on-surface tracking-widest focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </label>
 
@@ -501,20 +527,20 @@ export default function CustomerRegisterPage() {
               </p>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
               <button
                 type="button"
                 onClick={() => {
                   setError("");
                   setStep(1);
                 }}
-                className="px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
+                className="min-h-[44px] px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
               >
                 Change mobile number
               </button>
               <button
                 type="submit"
-                className="px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
               >
                 Verify &amp; Continue
               </button>
@@ -664,20 +690,20 @@ export default function CustomerRegisterPage() {
               </p>
             )}
 
-            <div className="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
               <button
                 type="button"
                 onClick={() => {
                   setError("");
                   setStep(2);
                 }}
-                className="px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
+                className="min-h-[44px] px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
               >
                 Back
               </button>
               <button
                 type="submit"
-                className="px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
               >
                 Continue to Location Access
               </button>
@@ -787,20 +813,27 @@ export default function CustomerRegisterPage() {
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-gutter-sm border-t border-outline-variant">
+            {error && (
+              <p role="alert" className="font-body text-body-sm text-error">
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
+                className="min-h-[44px] px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
               >
                 Back
               </button>
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => handleCompleteRegistration()}
-                className="px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+                className="w-full sm:w-auto px-gutter-xl min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Create Customer Account
+                {isSubmitting ? "Creating account..." : "Create Customer Account"}
               </button>
             </div>
           </section>

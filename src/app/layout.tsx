@@ -41,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${inter.variable} ${notoSansDevanagari.variable} ${fragmentMono.variable} h-full antialiased`}
     >
-      <body className="bg-background text-on-background font-body min-h-screen flex flex-col">
+      <body className="botanical-canvas text-on-background font-body min-h-screen flex flex-col">
         <StoreProvider>
           {children}
           <BrandedSplashOverlay />
