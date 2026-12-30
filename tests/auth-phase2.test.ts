@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   formatAuthErrorMessage,
+  isUpstreamAuthNetworkError,
   isValidEmail,
   isValidGstin,
   isValidOtpCode,
@@ -85,6 +86,25 @@ test("formatAuthErrorMessage maps Supabase errors safely", () => {
   assert.match(
     formatAuthErrorMessage({ message: "Token has expired or is invalid" }),
     /invalid or expired verification code/i
+  );
+});
+
+test("isUpstreamAuthNetworkError distinguishes outages from invalid sessions", () => {
+  assert.equal(
+    isUpstreamAuthNetworkError({ name: "AuthRetryableFetchError", message: "fetch failed" }),
+    true
+  );
+  assert.equal(
+    isUpstreamAuthNetworkError({ name: "TypeError", message: "getaddrinfo ENOTFOUND example.supabase.co" }),
+    true
+  );
+  assert.equal(
+    isUpstreamAuthNetworkError({ name: "AuthApiError", message: "Invalid JWT" }),
+    false
+  );
+  assert.equal(
+    isUpstreamAuthNetworkError({ name: "AuthSessionMissingError", message: "Auth session missing!" }),
+    false
   );
 });
 

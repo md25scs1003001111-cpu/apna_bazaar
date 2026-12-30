@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { getVerifiedAuthContext } from "@/lib/auth/guards";
+import {
+  AuthServiceUnavailableError,
+  getVerifiedAuthContext,
+} from "@/lib/auth/guards";
 import { mapAuthUserToVerifiedFlags } from "@/lib/auth/provisioning";
 
 /**
@@ -7,7 +10,19 @@ import { mapAuthUserToVerifiedFlags } from "@/lib/auth/provisioning";
  * NEVER auto-creates a customer or retailer row on read.
  */
 export async function GET() {
-  const ctx = await getVerifiedAuthContext();
+  let ctx;
+  try {
+    ctx = await getVerifiedAuthContext();
+  } catch (err) {
+    if (err instanceof AuthServiceUnavailableError) {
+      return NextResponse.json(
+        { authenticated: false, account: null, error: err.message },
+        { status: 503 }
+      );
+    }
+    throw err;
+  }
+
   if (!ctx) {
     return NextResponse.json({ authenticated: false, account: null }, { status: 401 });
   }

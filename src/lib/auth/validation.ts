@@ -96,6 +96,25 @@ export function sanitizeRedirectPath(
 }
 
 /**
+ * Detects upstream network/DNS failures from Supabase Auth so API routes
+ * can return HTTP 503 instead of misreporting an outage as HTTP 401.
+ */
+export function isUpstreamAuthNetworkError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const name = "name" in error ? String((error as { name: unknown }).name) : "";
+  const message =
+    "message" in error ? String((error as { message: unknown }).message) : "";
+  const lower = message.toLowerCase();
+  return (
+    name === "AuthRetryableFetchError" ||
+    lower.includes("fetch failed") ||
+    lower.includes("enotfound") ||
+    lower.includes("econnrefused") ||
+    lower.includes("etimedout")
+  );
+}
+
+/**
  * Maps Supabase Auth errors to user-friendly, non-leaking messages.
  */
 export function formatAuthErrorMessage(err: unknown): string {

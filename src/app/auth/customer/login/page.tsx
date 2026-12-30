@@ -59,7 +59,14 @@ function CustomerLoginContent() {
   const finishAuthenticatedRedirect = async (allowAdminRedirect: boolean) => {
     const res = await fetch("/api/auth/me", { credentials: "include" });
     if (!res.ok) {
-      throw new Error("Could not verify your session. Please try signing in again.");
+      let errMsg = "Could not verify your session. Please try signing in again.";
+      try {
+        const errBody = (await res.json()) as { error?: string };
+        if (errBody.error) errMsg = errBody.error;
+      } catch {
+        // Keep fallback message
+      }
+      throw new Error(errMsg);
     }
     const data = (await res.json()) as {
       authenticated?: boolean;

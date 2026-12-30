@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { User as SupabaseAuthUser } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { loadAuthenticatedAccountByAuthUser } from "./provisioning";
+import { isUpstreamAuthNetworkError } from "./validation";
 import type { AppRole, AuthenticatedAccount } from "./types";
 
 export interface VerifiedAuthContext {
@@ -10,10 +11,21 @@ export interface VerifiedAuthContext {
   account: AuthenticatedAccount | null;
 }
 
+export class AuthServiceUnavailableError extends Error {
+  status = 503;
+
+  constructor(message = "Authentication service is temporarily unreachable. Please try again.") {
+    super(message);
+    this.name = "AuthServiceUnavailableError";
+  }
+}
+
 /**
  * Authoritative server-side authentication verification.
  * Always calls `supabase.auth.getUser()` (re-validates JWT with Supabase Auth),
  * never trusts client-supplied roles, query parameters, or localStorage.
+ * Throws `AuthServiceUnavailableError` on upstream network/DNS failures so callers
+ * return HTTP 503 instead of misreporting a server connectivity outage as HTTP 401.
  */
 export async function getVerifiedAuthContext(): Promise<VerifiedAuthContext | null> {
   const supabase = await createSupabaseServerClient();
@@ -22,7 +34,14 @@ export async function getVerifiedAuthContext(): Promise<VerifiedAuthContext | nu
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user) {
+  if (error) {
+    if (isUpstreamAuthNetworkError(error)) {
+      throw new AuthServiceUnavailableError();
+    }
+    return null;
+  }
+
+  if (!user) {
     return null;
   }
 
@@ -34,7 +53,18 @@ export async function requireApiAuth(): Promise<
   | { ok: true; ctx: VerifiedAuthContext }
   | { ok: false; response: NextResponse }
 > {
-  const ctx = await getVerifiedAuthContext();
+  let ctx: VerifiedAuthContext | null;
+  try {
+    ctx = await getVerifiedAuthContext();
+  } catch (err) {
+    if (err instanceof AuthServiceUnavailableError) {
+      return {
+        ok: false,
+        response: NextResponse.json({ error: err.message }, { status: 503 }),
+      };
+    }
+    throw err;
+  }
   if (!ctx) {
     return {
       ok: false,

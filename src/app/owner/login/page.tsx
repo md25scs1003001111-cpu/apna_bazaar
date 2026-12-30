@@ -50,7 +50,14 @@ export default function OwnerLoginPage() {
   const finishRetailerSignIn = async () => {
     const res = await fetch("/api/auth/me", { credentials: "include" });
     if (!res.ok) {
-      throw new Error("Could not verify your retailer session.");
+      let errMsg = "Could not verify your retailer session.";
+      try {
+        const errBody = (await res.json()) as { error?: string };
+        if (errBody.error) errMsg = errBody.error;
+      } catch {
+        // Keep fallback message
+      }
+      throw new Error(errMsg);
     }
     const data = (await res.json()) as {
       authenticated?: boolean;
