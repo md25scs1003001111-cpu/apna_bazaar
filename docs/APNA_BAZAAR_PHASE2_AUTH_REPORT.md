@@ -137,7 +137,11 @@ During the pre-merge interactive acceptance audit (on branch `feature/phase-2-au
 ### Live Status of Interactive Browser Tests (Updated After Acceptance Check)
 - **Dev server ready:** `http://localhost:3000` (and LAN mobile URL `http://10.103.75.130:3000`), verified serving all auth routes (`200` public, `/admin` → `307 /auth/customer/login?redirect=%2Fadmin`, protected APIs → `401`).
 - **Isolated Playwright / Chromium:** **UNAVAILABLE locally** (`playwright` and `chromium` binaries are not installed, and `~/Library/Caches/ms-playwright` does not exist). Everyday Chrome remote debugging was intentionally **not** enabled per user preference.
-- **Supabase Phone provider check (re-queried live):** `GET /auth/v1/settings` on `apna-bazaar-development` (`snobhkhoupiwhsntxvjp`) still returns **`"external_phone": false`**. Please confirm the toggle was enabled and saved on **`apna-bazaar-development`** specifically (not another project).
+- **Supabase Phone provider check (re-queried live — ENABLED):** `GET /auth/v1/settings` on `apna-bazaar-development` (`snobhkhoupiwhsntxvjp`) now reports **`"external_phone": true`** (`"external_email": true`, `"mailer_autoconfirm": false`, `"phone_autoconfirm": false`).
+  - `POST /auth/v1/otp` for `+919800000001` → **`HTTP 200`** (test number active, zero SMS sent).
+  - `POST /auth/v1/otp` for `+919800000002` → **`HTTP 200`** (test number active, zero SMS sent).
+  - `POST /auth/v1/verify` with invalid OTP `000000` → **`HTTP 403 Token has expired or is invalid`** on both numbers.
+  - Note: Fixed test OTP codes were **not** guessed, hardcoded, or logged; complete final sign-in verification directly in the browser/phone UI using your Dashboard-configured codes.
 
 ### Exact Interactive Acceptance Matrix
 | Scenario | Status | Notes |
@@ -145,12 +149,13 @@ During the pre-merge interactive acceptance audit (on branch `feature/phase-2-au
 | All auth pages render cleanly on `localhost:3000` | **PASS** | All 10 public auth routes return `200` |
 | Unauthenticated `/admin` redirect & protected API `401`s | **PASS** | Verified live (`307` and `401`) |
 | Wrong password & invalid OTP rejection | **PASS** | Verified live against Supabase Auth |
+| Supabase `external_phone: true` & both test OTP requests | **PASS** | `+919800000001` & `+919800000002` return `200`; invalid code returns `403` |
 | First-admin bootstrap safeguard checks | **PASS** | Verified live SQL assertions (`0` admin rows) |
 | Customer/Retailer DB provisioning & dup-email block | **PASS** | Verified live via Prisma (cleaned up) |
 | Live RLS isolation & retailer self-approval block | **PASS** | Verified live in Phase 1 (`12/12` tests) |
-| Browser email signup, inbox confirm, login, logout, reset | **MANUAL CHECKLIST** | Playwright unavailable; user to run interactively |
-| Browser Phone OTP signup/login with test number | **BLOCKED (`external_phone: false`)** | Confirm saved in `apna-bazaar-development` Dashboard |
-| Mobile (`390×844` / phone) & desktop (`1440×900`) visual QA | **MANUAL CHECKLIST** | Playwright unavailable; user to run on desktop + phone |
+| Browser OTP verification with fixed test codes + provisioning | **MANUAL CHECKLIST** | Enter your Dashboard-configured test codes in UI (never shared in chat) |
+| Browser email signup, inbox confirm, login, logout, reset | **MANUAL CHECKLIST** | Playwright unavailable; run interactively in browser |
+| Mobile (`390×844` / phone) & desktop (`1440×900`) visual QA | **MANUAL CHECKLIST** | Playwright unavailable; run on desktop + phone (`http://10.103.75.130:3000`) |
 
 **Stopped after Phase 2.** Branch is **not** merged into `main`. Phase 3 has **not** started.
 
