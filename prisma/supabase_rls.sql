@@ -16,8 +16,9 @@
 -- -----------------------------------------------------------------------------
 -- 1. EXTENSIONS FOR SEARCH & CRYPTO
 -- -----------------------------------------------------------------------------
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 -- -----------------------------------------------------------------------------
 -- 2. DATA INTEGRITY CHECK CONSTRAINTS
@@ -65,10 +66,30 @@ ALTER TABLE public.shopping_list_items
 
 -- Fast trigram product search index
 CREATE INDEX IF NOT EXISTS idx_products_name_trgm
-  ON public.products USING gin (name gin_trgm_ops);
+  ON public.products USING gin (name extensions.gin_trgm_ops);
 
--- Prevent anonymous callers from reading retailer wholesale cost columns via PostgREST
-REVOKE SELECT (purchase_cost_paise) ON public.store_products FROM anon;
+-- Prevent anonymous callers from reading retailer wholesale cost columns via PostgREST.
+-- Note: In PostgreSQL, revoking a single column does NOT override a table-level SELECT grant,
+-- so we revoke all table-level privileges from `anon` and grant SELECT on safe columns only.
+REVOKE ALL ON public.store_products FROM anon;
+GRANT SELECT (
+  id,
+  store_id,
+  product_id,
+  variant_id,
+  sku,
+  selling_price_paise,
+  mrp_paise,
+  discount_paise,
+  store_specific_image_url,
+  store_specific_description,
+  is_available,
+  is_archived,
+  is_fresh_arrival,
+  fresh_arrival_published_at,
+  created_at,
+  updated_at
+) ON public.store_products TO anon;
 
 -- -----------------------------------------------------------------------------
 -- 3. PRIVATE SCHEMA & SECURITY DEFINER HELPERS
@@ -163,6 +184,38 @@ AS $$
   WHERE cp.user_id = app_private.current_app_user_id()
   LIMIT 1;
 $$;
+
+CREATE OR REPLACE FUNCTION app_private.protect_store_admin_fields()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+BEGIN
+  IF current_user = 'anon'
+     OR (current_user = 'authenticated' AND NOT app_private.has_app_role('admin'))
+  THEN
+    IF NEW.approval_status IS DISTINCT FROM OLD.approval_status
+      OR NEW.rejection_reason IS DISTINCT FROM OLD.rejection_reason
+      OR NEW.additional_info_note IS DISTINCT FROM OLD.additional_info_note
+      OR NEW.rating_avg IS DISTINCT FROM OLD.rating_avg
+      OR NEW.review_count IS DISTINCT FROM OLD.review_count
+      OR NEW.is_mock_seed IS DISTINCT FROM OLD.is_mock_seed
+      OR NEW.retailer_id IS DISTINCT FROM OLD.retailer_id
+      OR NEW.store_code IS DISTINCT FROM OLD.store_code
+    THEN
+      RAISE EXCEPTION 'Insufficient privilege to modify protected store fields (approval_status, rejection_reason, additional_info_note, rating_avg, review_count, is_mock_seed, retailer_id, store_code).'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_stores_protect_admin_fields ON public.stores;
+CREATE TRIGGER trg_stores_protect_admin_fields
+BEFORE UPDATE ON public.stores
+FOR EACH ROW EXECUTE FUNCTION app_private.protect_store_admin_fields();
 
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA app_private FROM PUBLIC;
 GRANT USAGE ON SCHEMA app_private TO authenticated;
@@ -422,6 +475,9 @@ CREATE POLICY "retailer_update_own_stores" ON public.stores
   FOR UPDATE TO authenticated
   USING (app_private.owns_store(id) OR app_private.has_app_role('admin'))
   WITH CHECK (app_private.owns_store(id) OR app_private.has_app_role('admin'));
+-- Note: Protected columns (approval_status, rejection_reason, additional_info_note,
+-- rating_avg, review_count, is_mock_seed, retailer_id, store_code) are enforced at
+-- the database level by `trg_stores_protect_admin_fields` (ERRCODE 42501).
 
 CREATE POLICY "retailer_manage_own_store_products" ON public.store_products
   FOR ALL TO authenticated
