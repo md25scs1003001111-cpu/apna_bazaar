@@ -1,0 +1,325 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Management — Apna Bazaar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#245C43',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#C2FEDC',
+        'on-primary-container': '#003824',
+        'secondary': '#6E9F63',
+        'on-secondary': '#002201',
+        'secondary-container': '#EAF3EB',
+        'on-secondary-container': '#23501E',
+        'accent': '#E9B85A',
+        'on-accent': '#271900',
+        'accent-container': '#FFEED7',
+        'on-accent-container': '#412D00',
+        'background': '#FAFAF6',
+        'on-background': '#252B27',
+        'surface': '#FFFFFF',
+        'on-surface': '#252B27',
+        'surface-container': '#F3F4EE',
+        'surface-container-low': '#FAFAF6',
+        'surface-container-high': '#EBF3E9',
+        'surface-variant': '#EBF3E9',
+        'on-surface-variant': '#414942',
+        'muted': '#737B73',
+        'outline': '#737B73',
+        'outline-variant': '#DCE5DD',
+        'error': '#B9382C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690002',
+        'success': '#2E7D4F',
+        'on-success': '#FFFFFF',
+        'success-container': '#C2FFD2',
+        'on-success-container': '#00391D',
+        'warning': '#997017',
+        'on-warning': '#060606',
+        'warning-container': '#FFEED7',
+        'on-warning-container': '#271900',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Owner Desktop Sidebar -->
+  <aside class="hidden lg:flex lg:w-60 lg:flex-col lg:shrink-0 min-h-[1024px] bg-surface border-r border-outline-variant p-gutter-lg gap-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="flex items-center gap-gutter-sm">
+      <div class="w-9 h-9 rounded bg-primary flex items-center justify-center shrink-0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 10L7 19H17L19 10H5Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"></path>
+          <path d="M9 10V7C9 5.34315 10.3431 4 12 4C13.6569 4 15 5.34315 15 7V10" stroke="#E9B85A" stroke-width="1.8" stroke-linecap="round"></path>
+        </svg>
+      </div>
+      <div>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface block leading-tight">Apna Bazaar</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Owner Operations</span>
+      </div>
+    </div>
+
+    <nav aria-label="Owner sidebar navigation" class="flex flex-col gap-gutter-xs flex-1">
+      <a href="../owner-dashboard/OwnerDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+        <span data-design-text-token="label-lg">Dashboard</span>
+      </a>
+      <a href="../order-management/OrderManagement.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+          <span data-design-text-token="label-lg">Orders</span>
+        </span>
+        <span data-design-text-token="label-sm" class="px-1.5 py-0.5 rounded-full bg-accent text-on-accent font-label text-label-sm tabular-nums">4</span>
+      </a>
+      <a href="../product-management/ProductManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+        <span data-design-text-token="label-lg">Products</span>
+      </a>
+      <a href="../inventory-management/InventoryManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-secondary-container text-on-secondary-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">warehouse</span>
+        <span data-design-text-token="label-lg">Inventory</span>
+      </a>
+      <a href="../fresh-arrivals/FreshArrivals.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">eco</span>
+        <span data-design-text-token="label-lg">Fresh Arrivals</span>
+      </a>
+      <a href="../sales-reports/SalesReports.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+        <span data-design-text-token="label-lg">Sales &amp; Reports</span>
+      </a>
+      <a href="../store-settings/StoreSettings.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-lg">Store Settings</span>
+      </a>
+    </nav>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-page-margin lg:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Inventory Control</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Quick stock adjustments, wastage logging, and movement history</p>
+      </div>
+      <button type="button" onclick="openAdjustModal()" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+        <span data-design-text-token="label-md">Record stock / wastage</span>
+      </button>
+    </header>
+
+    <main class="flex-1 p-page-margin lg:p-gutter-xl flex flex-col gap-section max-w-7xl w-full mx-auto">
+
+      <!-- Stock Overview KPIs -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+        <article class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Total active SKUs</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">480</span>
+        </article>
+        <article class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Healthy stock</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-success tabular-nums">473</span>
+        </article>
+        <article class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Low-stock alerts</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-warning-container tabular-nums">5</span>
+        </article>
+        <article class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Out of stock</span>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-error tabular-nums">2</span>
+        </article>
+      </section>
+
+      <!-- Filter & Quick Adjustment Table -->
+      <section class="flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <label class="relative flex items-center w-full sm:w-80">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search stock items..." class="w-full rounded border border-outline-variant bg-surface pl-10 pr-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <select aria-label="Filter by stock status" class="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-label text-label-md text-on-surface">
+            <option>All stock levels</option>
+            <option>Low stock only</option>
+            <option>Out of stock only</option>
+          </select>
+        </div>
+
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-outline-variant bg-surface">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-container border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant"><span data-design-text-token="label-md">Item</span></th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant"><span data-design-text-token="label-md">Current stock</span></th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant"><span data-design-text-token="label-md">Status</span></th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-on-surface-variant"><span data-design-text-token="label-md">Quick adjust</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Amul Pure Cow Ghee (1 L)</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Oils &amp; Ghee</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md font-mono text-mono-md text-error tabular-nums"><span data-design-text-token="mono-md">0 jars</span></td>
+                <td class="px-gutter-lg py-gutter-md"><span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">Out of stock</span></td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <button type="button" onclick="openAdjustModal()" class="px-gutter-md py-1.5 rounded bg-primary text-on-primary font-label text-label-sm"><span data-design-text-token="label-sm">+ Add stock</span></button>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Unpolished Toor Dal (1 kg)</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Rice &amp; Pulses</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md font-mono text-mono-md text-on-surface tabular-nums"><span data-design-text-token="mono-md">4 kg</span></td>
+                <td class="px-gutter-lg py-gutter-md"><span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Low stock</span></td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <button type="button" onclick="openAdjustModal()" class="px-gutter-md py-1.5 rounded border border-primary text-primary font-label text-label-sm"><span data-design-text-token="label-sm">Adjust</span></button>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-lg py-gutter-md">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Desi Red Tomatoes</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Fresh Sabzi</span>
+                </td>
+                <td class="px-gutter-lg py-gutter-md font-mono text-mono-md text-on-surface tabular-nums"><span data-design-text-token="mono-md">3.5 kg</span></td>
+                <td class="px-gutter-lg py-gutter-md"><span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Low stock</span></td>
+                <td class="px-gutter-lg py-gutter-md">
+                  <button type="button" onclick="openAdjustModal()" class="px-gutter-md py-1.5 rounded border border-outline-variant text-on-surface font-label text-label-sm"><span data-design-text-token="label-sm">Log wastage</span></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Stock Movement History -->
+      <section class="flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Recent stock movement history</h2>
+        <div class="rounded-md bg-surface border border-outline-variant divide-y divide-outline-variant">
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Stock in: Nashik Red Onions (+25 kg)</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Today, 6:15 AM · Mandi morning delivery</span>
+            </div>
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Stock in</span>
+          </div>
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Wastage: Desi Red Tomatoes (−1.5 kg)</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Yesterday, 8:40 PM · Damaged / bruised</span>
+            </div>
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">Wastage</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Confirmation Modal for Stock Changes -->
+  <div id="adjust-modal" hidden class="fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-lg">
+    <div role="dialog" aria-modal="true" aria-labelledby="adjust-modal-title" class="w-full max-w-md rounded-lg bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 id="adjust-modal-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Confirm stock adjustment</h2>
+        <button type="button" onclick="closeAdjustModal()" aria-label="Close" class="w-8 h-8 rounded-full border border-outline-variant flex items-center justify-center text-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <label class="flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Adjustment type</span>
+        <select class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface">
+          <option>Stock in (New delivery)</option>
+          <option>Stock out (Manual correction)</option>
+          <option>Damaged / Wasted stock</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-gutter-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Quantity</span>
+        <input type="number" value="10" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface tabular-nums">
+      </label>
+      <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+        <button type="button" onclick="closeAdjustModal()" class="px-gutter-md py-gutter-sm rounded border border-outline-variant text-on-surface font-label text-label-md">Cancel</button>
+        <button type="button" onclick="closeAdjustModal()" class="px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md">Confirm &amp; save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openAdjustModal() { document.getElementById('adjust-modal').removeAttribute('hidden'); }
+    function closeAdjustModal() { document.getElementById('adjust-modal').setAttribute('hidden', ''); }
+  </script>
+
+
+</body></html>

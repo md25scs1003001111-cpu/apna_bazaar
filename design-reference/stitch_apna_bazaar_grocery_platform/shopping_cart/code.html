@@ -1,0 +1,306 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping Cart — Apna Bazaar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#245C43',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#C2FEDC',
+        'on-primary-container': '#003824',
+        'secondary': '#6E9F63',
+        'on-secondary': '#002201',
+        'secondary-container': '#EAF3EB',
+        'on-secondary-container': '#23501E',
+        'accent': '#E9B85A',
+        'on-accent': '#271900',
+        'accent-container': '#FFEED7',
+        'on-accent-container': '#412D00',
+        'background': '#FAFAF6',
+        'on-background': '#252B27',
+        'surface': '#FFFFFF',
+        'on-surface': '#252B27',
+        'surface-container': '#F3F4EE',
+        'surface-container-low': '#FAFAF6',
+        'surface-container-high': '#EBF3E9',
+        'surface-variant': '#EBF3E9',
+        'on-surface-variant': '#414942',
+        'muted': '#737B73',
+        'outline': '#737B73',
+        'outline-variant': '#DCE5DD',
+        'error': '#B9382C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690002',
+        'success': '#2E7D4F',
+        'on-success': '#FFFFFF',
+        'success-container': '#C2FFD2',
+        'on-success-container': '#00391D',
+        'warning': '#997017',
+        'on-warning': '#060606',
+        'warning-container': '#FFEED7',
+        'on-warning-container': '#271900',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body min-h-[884px] flex flex-col pb-24 md:pb-0" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Shared Storefront Header -->
+  <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+    <div class="max-w-7xl mx-auto px-page-margin md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="../customer-home/CustomerHome.html" class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded bg-primary flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 10L7 19H17L19 10H5Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"></path>
+            <path d="M9 10V7C9 5.34315 10.3431 4 12 4C13.6569 4 15 5.34315 15 7V10" stroke="#E9B85A" stroke-width="1.8" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface leading-tight">Apna Bazaar</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Pickup: Sharma Kirana, Indiranagar</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary desktop navigation" class="hidden md:flex items-center gap-gutter-xl">
+        <a href="../customer-home/CustomerHome.html" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant hover:text-primary">Home</a>
+        <a href="../product-catalogue/ProductCatalogue.html" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant hover:text-primary">Catalogue</a>
+        <a href="../shopping-cart/ShoppingCart.html" data-design-text-token="label-lg" class="font-label text-label-lg text-primary border-b-2 border-primary pb-1">Cart</a>
+        <a href="#account" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant hover:text-primary">Account</a>
+      </nav>
+
+      <button type="button" onclick="toggleEmptyState()" class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface-container text-on-surface font-label text-label-sm hover:border-primary">
+        <span data-design-text-token="label-sm">Toggle empty state</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-page-margin md:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <div class="flex items-baseline justify-between gap-gutter-sm">
+      <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface">Your Basket</h1>
+      <span id="item-count-label" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">3 items · Pickup today</span>
+    </div>
+
+    <!-- Filled Cart View -->
+    <div id="cart-filled" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+      <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+        <!-- Cart Item 1 -->
+        <article class="rounded-md bg-surface border border-outline-variant p-gutter-md flex items-center gap-gutter-md">
+          <img src="images/image_1.png" alt="Classic Basmati Rice 5 kg" class="w-16 h-16 rounded bg-surface-container object-cover shrink-0">
+          <div class="flex-1 flex flex-col gap-0.5">
+            <h2 data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Classic Basmati Rice</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">5 kg pack · ₹545 / unit</span>
+            <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+              <div class="inline-flex items-center rounded border border-outline-variant bg-surface-container-low">
+                <button type="button" aria-label="Decrease quantity" class="px-2.5 py-1 font-label text-label-md text-on-surface">−</button>
+                <span data-design-text-token="label-md" class="px-2 font-label text-label-md text-on-surface tabular-nums">1</span>
+                <button type="button" aria-label="Increase quantity" class="px-2.5 py-1 font-label text-label-md text-on-surface">+</button>
+              </div>
+              <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface font-semibold tabular-nums">₹545</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Remove Classic Basmati Rice" class="p-2 text-on-surface-variant hover:text-error">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete_outline</span>
+          </button>
+        </article>
+
+        <!-- Cart Item 2 -->
+        <article class="rounded-md bg-surface border border-outline-variant p-gutter-md flex items-center gap-gutter-md">
+          <img src="images/image_2.png" alt="Unpolished Toor Dal 1 kg" class="w-16 h-16 rounded bg-surface-container object-cover shrink-0">
+          <div class="flex-1 flex flex-col gap-0.5">
+            <h2 data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Unpolished Toor Dal</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">1 kg pack · ₹168 / unit</span>
+            <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+              <div class="inline-flex items-center rounded border border-outline-variant bg-surface-container-low">
+                <button type="button" aria-label="Decrease quantity" class="px-2.5 py-1 font-label text-label-md text-on-surface">−</button>
+                <span data-design-text-token="label-md" class="px-2 font-label text-label-md text-on-surface tabular-nums">1</span>
+                <button type="button" aria-label="Increase quantity" class="px-2.5 py-1 font-label text-label-md text-on-surface">+</button>
+              </div>
+              <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface font-semibold tabular-nums">₹168</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Remove Unpolished Toor Dal" class="p-2 text-on-surface-variant hover:text-error">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete_outline</span>
+          </button>
+        </article>
+
+        <!-- Cart Item 3 -->
+        <article class="rounded-md bg-surface border border-outline-variant p-gutter-md flex items-center gap-gutter-md">
+          <img src="images/image_3.png" alt="Desi Red Tomatoes 1 kg" class="w-16 h-16 rounded bg-surface-container object-cover shrink-0">
+          <div class="flex-1 flex flex-col gap-0.5">
+            <h2 data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Desi Red Tomatoes</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">1 kg · ₹42 / unit</span>
+            <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+              <div class="inline-flex items-center rounded border border-outline-variant bg-surface-container-low">
+                <button type="button" aria-label="Decrease quantity" class="px-2.5 py-1 font-label text-label-md text-on-surface">−</button>
+                <span data-design-text-token="label-md" class="px-2 font-label text-label-md text-on-surface tabular-nums">1</span>
+                <button type="button" aria-label="Increase quantity" class="px-2.5 py-1 font-label text-label-md text-on-surface">+</button>
+              </div>
+              <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface font-semibold tabular-nums">₹42</span>
+            </div>
+          </div>
+          <button type="button" aria-label="Remove Desi Red Tomatoes" class="p-2 text-on-surface-variant hover:text-error">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete_outline</span>
+          </button>
+        </article>
+
+        <a href="../product-catalogue/ProductCatalogue.html" class="inline-flex items-center gap-gutter-xs text-primary font-label text-label-md hover:underline self-start">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-md">Continue shopping</span>
+        </a>
+      </div>
+
+      <!-- Bill Summary -->
+      <aside class="lg:col-span-5 rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Bill Summary</h2>
+        <div class="flex flex-col gap-gutter-sm text-body-md">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-md" class="text-on-surface-variant">Item subtotal</span>
+            <span data-design-text-token="body-md" class="text-on-surface tabular-nums">₹828</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-md" class="text-on-surface-variant">Store discount</span>
+            <span data-design-text-token="body-md" class="text-success tabular-nums">−₹73</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-md" class="text-on-surface-variant">Shop pickup fee</span>
+            <span data-design-text-token="label-md" class="text-success font-label text-label-md">Free</span>
+          </div>
+          <div class="border-t border-outline-variant pt-gutter-sm flex items-center justify-between">
+            <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface font-semibold">Final total</span>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">₹755</span>
+          </div>
+        </div>
+        <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Proceed to checkout · ₹755</span>
+        </button>
+      </aside>
+    </div>
+
+    <!-- Empty Cart State -->
+    <div id="cart-empty" hidden class="rounded-md bg-surface border border-outline-variant p-gutter-xl flex flex-col items-center text-center gap-gutter-md max-w-md mx-auto my-gutter-xl">
+      <div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center text-primary">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">shopping_basket</span>
+      </div>
+      <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Your basket is empty</h2>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Add fresh morning vegetables, atta, or daily staples to prepare your pickup order.</p>
+      <a href="../product-catalogue/ProductCatalogue.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center px-gutter-lg min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+        <span data-design-text-token="label-lg">Browse daily staples</span>
+      </a>
+    </div>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav aria-label="Mobile bottom navigation" class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-outline-variant px-gutter-md py-gutter-xs">
+    <div class="grid grid-cols-4 items-center text-center">
+      <a href="../customer-home/CustomerHome.html" class="flex flex-col items-center gap-0.5 py-1 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../product-catalogue/ProductCatalogue.html" class="flex flex-col items-center gap-0.5 py-1 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">grid_view</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Catalogue</span>
+      </a>
+      <a href="../shopping-cart/ShoppingCart.html" class="flex flex-col items-center gap-0.5 py-1 text-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">shopping_cart</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Cart (3)</span>
+      </a>
+      <a href="../owner-dashboard/OwnerDashboard.html" class="flex flex-col items-center gap-0.5 py-1 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Account</span>
+      </a>
+    </div>
+  </nav>
+
+  <script>
+    function toggleEmptyState() {
+      var filled = document.getElementById('cart-filled');
+      var empty = document.getElementById('cart-empty');
+      var label = document.getElementById('item-count-label');
+      if (empty.hasAttribute('hidden')) {
+        empty.removeAttribute('hidden');
+        filled.setAttribute('hidden', '');
+        label.textContent = '0 items';
+      } else {
+        filled.removeAttribute('hidden');
+        empty.setAttribute('hidden', '');
+        label.textContent = '3 items · Pickup today';
+      }
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,534 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  ChartNoAxesCombined,
+  ClipboardList,
+  Clock,
+  HelpCircle,
+  LayoutDashboard,
+  Leaf,
+  Lock,
+  LogOut,
+  Menu,
+  Package,
+  Settings,
+  Warehouse,
+  X,
+} from "lucide-react";
+import { BrandLogo } from "@/components/ui/BrandLogo";
+import { AccountAvatar } from "@/components/ui/AccountAvatar";
+import { AccountMenu } from "@/components/ui/AccountMenu";
+import { ApnaBazaarAssistantAvatar } from "@/components/ui/ApnaBazaarAssistantAvatar";
+import { OwnerFooter } from "@/components/ui/MarketplaceFooters";
+import { NotificationPopover } from "@/components/ui/NotificationPopover";
+import { useStore } from "@/context/StoreContext";
+
+interface OwnerShellProps {
+  title: string;
+  subtitle?: string;
+  headerActions?: React.ReactNode;
+  backHref?: string;
+  backLabel?: string;
+  allowPendingAccess?: boolean;
+  children: React.ReactNode;
+}
+
+type NavKey =
+  | "dashboard"
+  | "orders"
+  | "products"
+  | "inventory"
+  | "fresh"
+  | "reports"
+  | "settings"
+  | "copilot";
+
+const OWNER_NAV_ITEMS: Array<{
+  href: string;
+  label: string;
+  icon: NavKey;
+  exact?: boolean;
+  showBadge?: boolean;
+}> = [
+  { href: "/owner", label: "Dashboard", icon: "dashboard", exact: true },
+  { href: "/owner/orders", label: "Orders", icon: "orders", showBadge: true },
+  { href: "/owner/products", label: "Products", icon: "products" },
+  { href: "/owner/inventory", label: "Inventory", icon: "inventory" },
+  { href: "/owner/fresh-arrivals", label: "Fresh Arrivals", icon: "fresh" },
+  { href: "/owner/reports", label: "Sales & Reports", icon: "reports" },
+  { href: "/owner/settings", label: "Store Settings", icon: "settings" },
+  { href: "/owner/copilot", label: "Owner Copilot", icon: "copilot" },
+];
+
+function renderNavIcon(icon: NavKey) {
+  switch (icon) {
+    case "dashboard":
+      return <LayoutDashboard className="w-[18px] h-[18px]" strokeWidth={1.85} aria-hidden="true" />;
+    case "orders":
+      return <ClipboardList className="w-[18px] h-[18px]" strokeWidth={1.85} aria-hidden="true" />;
+    case "products":
+      return <Package className="w-[18px] h-[18px]" strokeWidth={1.85} aria-hidden="true" />;
+    case "inventory":
+      return <Warehouse className="w-[18px] h-[18px]" strokeWidth={1.85} aria-hidden="true" />;
+    case "fresh":
+      return <Leaf className="w-[18px] h-[18px]" strokeWidth={1.85} aria-hidden="true" />;
+    case "reports":
+      return <ChartNoAxesCombined className="w-[18px] h-[18px]" strokeWidth={1.85} aria-hidden="true" />;
+    case "settings":
+      return <Settings className="w-[18px] h-[18px]" strokeWidth={1.85} aria-hidden="true" />;
+    case "copilot":
+      return <ApnaBazaarAssistantAvatar size="sm" variant="bare" />;
+  }
+}
+
+export function OwnerShell({
+  title,
+  subtitle,
+  headerActions,
+  backHref,
+  backLabel = "Back",
+  allowPendingAccess = false,
+  children,
+}: OwnerShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const {
+    session,
+    activeRetailer,
+    activeRetailerStore,
+    ownerOrders,
+    logoutOwner,
+  } = useStore();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen]);
+
+  // Role isolation guard: Customers or unauthenticated users cannot access owner routes
+  if (
+    session.role !== "retailer" ||
+    !activeRetailer ||
+    !activeRetailerStore
+  ) {
+    return (
+      <div className="min-h-screen bg-background text-on-background flex items-center justify-center p-page-margin">
+        <section className="w-full max-w-md rounded-lg bg-surface border border-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+          <div className="w-12 h-12 rounded-full bg-error-container text-on-error-container flex items-center justify-center">
+            <Lock className="w-6 h-6" strokeWidth={1.85} aria-hidden="true" />
+          </div>
+          <h1 className="font-headline text-headline-md text-on-surface">
+            Retailer Access Required
+          </h1>
+          <p className="font-body text-body-md text-on-surface-variant">
+            {session.role === "customer"
+              ? "Customer accounts cannot access Retailer / Shop Owner routes."
+              : "Sign in with a Retailer account to manage shop orders, products, and inventory."}
+          </p>
+          <div className="w-full flex flex-col gap-gutter-sm">
+            {session.role === "customer" ? (
+              <Link
+                href="/home"
+                className="w-full min-h-[44px] inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+              >
+                Return to Customer Storefront
+              </Link>
+            ) : (
+              <Link
+                href="/owner/login"
+                className="w-full min-h-[44px] inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+              >
+                Go to Retailer Sign In
+              </Link>
+            )}
+            <Link
+              href="/"
+              className="w-full min-h-[40px] inline-flex items-center justify-center rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container"
+            >
+              Return to Role Selection
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  const isApproved = activeRetailerStore.approvalStatus === "Approved";
+
+  // Prevent full marketplace operations while shop application is not yet approved
+  if (!isApproved && !allowPendingAccess) {
+    return (
+      <div className="min-h-screen bg-background text-on-background flex items-center justify-center p-page-margin">
+        <section className="w-full max-w-lg rounded-lg bg-surface border border-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+          <div className="w-12 h-12 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center">
+            <Clock className="w-6 h-6" strokeWidth={1.85} aria-hidden="true" />
+          </div>
+          <span className="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+            {activeRetailerStore.approvalStatus}
+          </span>
+          <h1 className="font-headline text-headline-md text-on-surface">
+            Shop Approval Required for Full Operations
+          </h1>
+          <p className="font-body text-body-md text-on-surface-variant">
+            {activeRetailerStore.name} (<span className="font-mono">{activeRetailerStore.id}</span>) is currently{" "}
+            <strong>{activeRetailerStore.approvalStatus}</strong>. Return to the
+            Application Status Dashboard to review details or test the prototype
+            approval controls.
+          </p>
+          <Link
+            href="/owner"
+            className="px-gutter-xl min-h-[44px] inline-flex items-center justify-center rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90"
+          >
+            Go to Application Status Dashboard
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
+  const pendingOrdersCount = ownerOrders.filter(
+    (o) => o.status === "new" || o.status === "preparing" || o.status === "ready"
+  ).length;
+
+  const isActive = (item: (typeof OWNER_NAV_ITEMS)[number]) => {
+    if (item.exact) return pathname === item.href;
+    return pathname.startsWith(item.href);
+  };
+
+  const handleLogout = () => {
+    logoutOwner();
+    router.push("/owner/login");
+  };
+
+  const ownerInitials = activeRetailer.ownerName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-background text-on-background pb-16 lg:pb-0 overflow-x-hidden">
+      {/* Persistent Owner Desktop Sidebar (248px) */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 bg-surface border-r border-outline-variant p-gutter-lg gap-gutter-md">
+        <Link href="/owner" className="flex items-center gap-gutter-sm">
+          <BrandLogo />
+          <div className="min-w-0">
+            <span className="font-headline text-title-md text-on-surface block leading-tight truncate">
+              {activeRetailerStore.name}
+            </span>
+            <span className="font-mono text-body-sm text-on-surface-variant block truncate">
+              {activeRetailer.id}
+            </span>
+          </div>
+        </Link>
+
+        <div className="rounded bg-surface-container-low border border-outline-variant p-gutter-sm flex flex-col gap-1.5">
+          <div className="flex items-center gap-2 pb-1.5 border-b border-outline-variant">
+            <AccountAvatar size="sm" initials={ownerInitials} />
+            <div className="min-w-0">
+              <span className="font-label text-label-md text-on-surface block truncate">
+                {activeRetailer.ownerName}
+              </span>
+              <span className="font-body text-body-sm text-on-surface-variant block truncate">
+                Shop owner
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-label text-label-sm text-on-surface-variant">
+              Shop ID
+            </span>
+            <span className="font-mono text-body-sm text-on-surface">
+              {activeRetailerStore.id}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-1">
+            <span className="font-label text-label-sm text-on-surface-variant">
+              Status
+            </span>
+            <span
+              className={`px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${
+                isApproved
+                  ? "bg-success-container text-on-success-container"
+                  : activeRetailerStore.approvalStatus === "Rejected"
+                    ? "bg-error-container text-on-error-container"
+                    : "bg-warning-container text-on-warning-container"
+              }`}
+            >
+              {activeRetailerStore.approvalStatus}
+            </span>
+          </div>
+        </div>
+
+        <nav
+          aria-label="Owner sidebar navigation"
+          className="flex flex-col gap-gutter-xs flex-1"
+        >
+          {OWNER_NAV_ITEMS.map((item) => {
+            const active = isActive(item);
+            const disabled = !isApproved && item.href !== "/owner";
+            return (
+              <Link
+                key={item.href}
+                href={disabled ? "/owner" : item.href}
+                aria-disabled={disabled}
+                className={`flex items-center justify-between px-gutter-md py-gutter-sm rounded font-label text-label-lg transition-colors duration-state-change ${
+                  active
+                    ? "bg-secondary-container text-on-secondary-container font-semibold"
+                    : disabled
+                      ? "text-muted opacity-60"
+                      : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                }`}
+              >
+                <span className="flex items-center gap-gutter-sm">
+                  {renderNavIcon(item.icon)}
+                  <span>{item.label}</span>
+                </span>
+                {item.showBadge && isApproved && pendingOrdersCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-accent text-on-accent font-label text-label-sm tabular-nums">
+                    {pendingOrdersCount}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+          <Link
+            href="/owner/help"
+            className="flex items-center gap-gutter-sm text-on-surface-variant hover:text-primary font-label text-label-md"
+          >
+            <HelpCircle className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+            <span>Help &amp; Policies</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex items-center gap-gutter-sm text-on-surface-variant hover:text-error font-label text-label-md text-left"
+          >
+            <LogOut className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Owner Workspace */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+        <header className="sticky top-0 z-20 bg-surface border-b border-outline-variant px-page-margin lg:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-sm min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open owner menu"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant text-on-surface hover:bg-surface-container shrink-0"
+            >
+              <Menu className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
+            </button>
+
+            {backHref && (
+              <Link
+                href={backHref}
+                aria-label={backLabel}
+                className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant text-on-surface hover:bg-surface-container shrink-0"
+              >
+                <ArrowLeft className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
+              </Link>
+            )}
+
+            <div className="min-w-0">
+              <h1 className="font-headline text-headline-md text-on-surface truncate">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="font-body text-body-sm text-on-surface-variant truncate">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <NotificationPopover role="retailer" />
+            {headerActions}
+            <AccountMenu
+              role="retailer"
+              name={activeRetailer.ownerName}
+              idCode={`${activeRetailer.id} · ${activeRetailerStore.id}`}
+              initials={ownerInitials}
+              avatarUrl={activeRetailerStore.logoUrl}
+              subtitle={activeRetailerStore.name}
+            />
+          </div>
+        </header>
+
+        {children}
+
+        <OwnerFooter />
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-on-surface/40"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative w-72 max-w-[85vw] bg-surface border-r border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg z-10 overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <Link
+                href="/owner"
+                onClick={() => setMobileNavOpen(false)}
+                className="flex items-center gap-gutter-sm min-w-0"
+              >
+                <BrandLogo />
+                <div className="min-w-0">
+                  <span className="font-headline text-title-md text-on-surface block leading-tight truncate">
+                    {activeRetailerStore.name}
+                  </span>
+                  <span className="font-mono text-body-sm text-on-surface-variant block">
+                    {activeRetailer.id}
+                  </span>
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Close menu"
+                className="w-8 h-8 rounded-full border border-outline-variant flex items-center justify-center text-on-surface shrink-0"
+              >
+                <X className="w-[16px] h-[16px]" strokeWidth={1.9} aria-hidden="true" />
+              </button>
+            </div>
+
+            <nav className="flex flex-col gap-gutter-xs flex-1">
+              {OWNER_NAV_ITEMS.map((item) => {
+                const active = isActive(item);
+                const disabled = !isApproved && item.href !== "/owner";
+                return (
+                  <Link
+                    key={item.href}
+                    href={disabled ? "/owner" : item.href}
+                    onClick={() => setMobileNavOpen(false)}
+                    className={`flex items-center justify-between px-gutter-md py-gutter-sm rounded font-label text-label-lg ${
+                      active
+                        ? "bg-secondary-container text-on-secondary-container font-semibold"
+                        : disabled
+                          ? "text-muted opacity-60"
+                          : "text-on-surface-variant hover:bg-surface-container"
+                    }`}
+                  >
+                    <span className="flex items-center gap-gutter-sm">
+                      {renderNavIcon(item.icon)}
+                      <span>{item.label}</span>
+                    </span>
+                    {item.showBadge && isApproved && pendingOrdersCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-accent text-on-accent font-label text-label-sm tabular-nums">
+                        {pendingOrdersCount}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+              <Link
+                href="/owner/help"
+                onClick={() => setMobileNavOpen(false)}
+                className="flex items-center gap-gutter-sm text-on-surface-variant hover:text-primary font-label text-label-md"
+              >
+                <HelpCircle className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                <span>Help &amp; Policies</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex items-center gap-gutter-sm text-error font-label text-label-md text-left"
+              >
+                <LogOut className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
+                <span>Sign out</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Mobile Owner Quick Bottom Nav */}
+      {isApproved && (
+        <nav
+          aria-label="Owner mobile navigation"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-surface border-t border-outline-variant px-gutter-sm flex items-center"
+        >
+          <div className="grid grid-cols-5 w-full items-center text-center">
+            <Link
+              href="/owner"
+              className={`flex flex-col items-center gap-0.5 py-1 ${
+                pathname === "/owner" ? "text-primary font-semibold" : "text-on-surface-variant"
+              }`}
+            >
+              <LayoutDashboard className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
+              <span className="font-label text-label-sm">Home</span>
+            </Link>
+            <Link
+              href="/owner/orders"
+              className={`flex flex-col items-center gap-0.5 py-1 ${
+                pathname.startsWith("/owner/orders")
+                  ? "text-primary font-semibold"
+                  : "text-on-surface-variant"
+              }`}
+            >
+              <ClipboardList className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
+              <span className="font-label text-label-sm">
+                Orders ({pendingOrdersCount})
+              </span>
+            </Link>
+            <Link
+              href="/owner/products"
+              className={`flex flex-col items-center gap-0.5 py-1 ${
+                pathname.startsWith("/owner/products")
+                  ? "text-primary font-semibold"
+                  : "text-on-surface-variant"
+              }`}
+            >
+              <Package className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
+              <span className="font-label text-label-sm">Products</span>
+            </Link>
+            <Link
+              href="/owner/inventory"
+              className={`flex flex-col items-center gap-0.5 py-1 ${
+                pathname.startsWith("/owner/inventory")
+                  ? "text-primary font-semibold"
+                  : "text-on-surface-variant"
+              }`}
+            >
+              <Warehouse className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
+              <span className="font-label text-label-sm">Stock</span>
+            </Link>
+            <Link
+              href="/owner/copilot"
+              className={`flex flex-col items-center gap-0.5 py-1 ${
+                pathname.startsWith("/owner/copilot")
+                  ? "text-primary font-semibold"
+                  : "text-on-surface-variant"
+              }`}
+            >
+              <ApnaBazaarAssistantAvatar size="sm" variant="bare" />
+              <span className="font-label text-label-sm">Copilot</span>
+            </Link>
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}

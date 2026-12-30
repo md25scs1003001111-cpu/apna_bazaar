@@ -1,26 +1,250 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* Colors */
+  --color-primary: #245C43;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #C2FEDC;
+  --color-on-primary-container: #003824;
+  --color-secondary: #6E9F63;
+  --color-on-secondary: #002201;
+  --color-secondary-container: #EAF3EB;
+  --color-on-secondary-container: #23501E;
+  --color-accent: #E9B85A;
+  --color-on-accent: #271900;
+  --color-accent-container: #FFEED7;
+  --color-on-accent-container: #412D00;
+  --color-background: #FAFAF6;
+  --color-on-background: #252B27;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #252B27;
+  --color-surface-container: #F3F4EE;
+  --color-surface-container-low: #FAFAF6;
+  --color-surface-container-high: #EBF3E9;
+  --color-surface-variant: #EBF3E9;
+  --color-on-surface-variant: #414942;
+  --color-muted: #737B73;
+  --color-outline: #737B73;
+  --color-outline-variant: #DCE5DD;
+  --color-error: #B9382C;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFEDEA;
+  --color-on-error-container: #690002;
+  --color-success: #2E7D4F;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #C2FFD2;
+  --color-on-success-container: #00391D;
+  --color-warning: #997017;
+  --color-on-warning: #060606;
+  --color-warning-container: #FFEED7;
+  --color-on-warning-container: #271900;
+
+  /* Border Radii */
+  --radius-sm: 4px;
+  --radius-DEFAULT: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* Spacing */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section: 28px;
+  --spacing-page-margin: 16px;
+
+  /* Font Families — Inter humanist sans + Noto Sans Devanagari + Fragment Mono IDs */
+  --font-display: var(--font-inter), var(--font-noto-devanagari), "Inter", "Noto Sans Devanagari", sans-serif;
+  --font-headline: var(--font-inter), var(--font-noto-devanagari), "Inter", "Noto Sans Devanagari", sans-serif;
+  --font-title: var(--font-inter), var(--font-noto-devanagari), "Inter", "Noto Sans Devanagari", sans-serif;
+  --font-body: var(--font-inter), var(--font-noto-devanagari), "Inter", "Noto Sans Devanagari", sans-serif;
+  --font-label: var(--font-inter), var(--font-noto-devanagari), "Inter", "Noto Sans Devanagari", sans-serif;
+  --font-mono: var(--font-fragment-mono), "Fragment Mono", monospace;
+
+  /* Refined Commercial Type Scale (restrained weights, natural line heights) */
+  --text-display-lg: 30px;
+  --text-display-lg--line-height: 36px;
+  --text-display-lg--letter-spacing: -0.01em;
+  --text-display-lg--font-weight: 600;
+
+  --text-display-lg-mobile: 24px;
+  --text-display-lg-mobile--line-height: 30px;
+  --text-display-lg-mobile--letter-spacing: -0.01em;
+  --text-display-lg-mobile--font-weight: 600;
+
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 30px;
+  --text-headline-lg--letter-spacing: 0px;
+  --text-headline-lg--font-weight: 600;
+
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 26px;
+  --text-headline-md--letter-spacing: 0px;
+  --text-headline-md--font-weight: 600;
+
+  --text-title-lg: 17px;
+  --text-title-lg--line-height: 23px;
+  --text-title-lg--letter-spacing: 0px;
+  --text-title-lg--font-weight: 600;
+
+  --text-title-md: 15px;
+  --text-title-md--line-height: 21px;
+  --text-title-md--letter-spacing: 0px;
+  --text-title-md--font-weight: 500;
+
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-lg--letter-spacing: 0px;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 14px;
+  --text-body-md--line-height: 21px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
+  --text-body-sm--letter-spacing: 0px;
+  --text-body-sm--font-weight: 400;
+
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0px;
+  --text-label-lg--font-weight: 500;
+
+  --text-label-md: 13px;
+  --text-label-md--line-height: 18px;
+  --text-label-md--letter-spacing: 0px;
+  --text-label-md--font-weight: 500;
+
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0px;
+  --text-label-sm--font-weight: 500;
+
+  --text-mono-md: 13px;
+  --text-mono-md--line-height: 18px;
+  --text-mono-md--letter-spacing: 0px;
+  --text-mono-md--font-weight: 400;
+
+  /* Motion */
+  --transition-duration-state-change: 100ms;
+  --transition-duration-surface-enter: 220ms;
+  --transition-duration-surface-exit: 150ms;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html,
+  body {
+    background-color: var(--color-background);
+    color: var(--color-on-background);
+    font-family: var(--font-body);
+    font-weight: 400;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Preserve Stitch default 8px radius for bare .rounded and .rounded-t in Tailwind v4 */
+@layer utilities {
+  .rounded {
+    border-radius: 8px;
+  }
+
+  .rounded-t {
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+  }
+}
+
+.duration-state-change {
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+
+.duration-surface-enter {
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.duration-surface-exit {
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.3, 0, 1, 1);
+}
+
+.floating-elevation {
+  box-shadow: 0 4px 16px rgba(37, 43, 39, 0.08);
+}
+
+/* Subtle shimmer animation for skeleton loading placeholders */
+@keyframes apna-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #eceee7 25%,
+    #f6f7f2 50%,
+    #eceee7 75%
+  );
+  background-size: 200% 100%;
+  animation: apna-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Smooth circular orbit for login splash screen */
+@keyframes apna-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes apna-orbit-counter {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.apna-orbit {
+  animation: apna-orbit-spin 8s linear infinite;
+}
+
+.apna-orbit-counter {
+  animation: apna-orbit-counter 8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+    background: #eceee7;
+  }
+  .apna-orbit,
+  .apna-orbit-counter {
+    animation: none;
+  }
+}
+
+@media print {
+  header,
+  nav,
+  aside,
+  button {
+    break-inside: avoid;
+  }
 }

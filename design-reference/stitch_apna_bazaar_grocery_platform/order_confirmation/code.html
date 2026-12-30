@@ -1,0 +1,194 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Confirmed — Apna Bazaar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#245C43',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#C2FEDC',
+        'on-primary-container': '#003824',
+        'secondary': '#6E9F63',
+        'on-secondary': '#002201',
+        'secondary-container': '#EAF3EB',
+        'on-secondary-container': '#23501E',
+        'accent': '#E9B85A',
+        'on-accent': '#271900',
+        'accent-container': '#FFEED7',
+        'on-accent-container': '#412D00',
+        'background': '#FAFAF6',
+        'on-background': '#252B27',
+        'surface': '#FFFFFF',
+        'on-surface': '#252B27',
+        'surface-container': '#F3F4EE',
+        'surface-container-low': '#FAFAF6',
+        'surface-container-high': '#EBF3E9',
+        'surface-variant': '#EBF3E9',
+        'on-surface-variant': '#414942',
+        'muted': '#737B73',
+        'outline': '#737B73',
+        'outline-variant': '#DCE5DD',
+        'error': '#B9382C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690002',
+        'success': '#2E7D4F',
+        'on-success': '#FFFFFF',
+        'success-container': '#C2FFD2',
+        'on-success-container': '#00391D',
+        'warning': '#997017',
+        'on-warning': '#060606',
+        'warning-container': '#FFEED7',
+        'on-warning-container': '#271900',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <header class="bg-surface border-b border-outline-variant">
+    <div class="max-w-3xl mx-auto px-page-margin md:px-gutter-xl py-gutter-md flex items-center justify-between">
+      <a href="../customer-home/CustomerHome.html" class="flex items-center gap-gutter-sm">
+        <div class="w-8 h-8 rounded bg-primary flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 10L7 19H17L19 10H5Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"></path>
+            <path d="M9 10V7C9 5.34315 10.3431 4 12 4C13.6569 4 15 5.34315 15 7V10" stroke="#E9B85A" stroke-width="1.8" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Apna Bazaar</span>
+      </a>
+      <a href="../customer-home/CustomerHome.html" data-design-text-token="label-md" class="font-label text-label-md text-primary hover:underline">Back to store</a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-2xl w-full mx-auto px-page-margin md:px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
+
+    <!-- Success Confirmation Card -->
+    <section class="rounded-md bg-surface border border-outline-variant p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+      <div class="w-14 h-14 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px]" aria-hidden="true">check_circle</span>
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary">Order #AB-1046</span>
+        <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface">Order placed successfully</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Sharma Kirana has received your order and will confirm shortly.</p>
+      </div>
+
+      <div class="w-full rounded bg-surface-container border border-outline-variant p-gutter-md grid grid-cols-2 gap-gutter-md text-left">
+        <div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant block">Estimated ready time</span>
+          <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface font-semibold">15–20 mins</span>
+        </div>
+        <div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant block">Pickup counter</span>
+          <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface font-semibold">Sharma Kirana</span>
+        </div>
+      </div>
+
+      <div class="w-full flex flex-col sm:flex-row gap-gutter-sm pt-gutter-xs">
+        <a href="../order-tracking/OrderTracking.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="flex-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-lg min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+          <span data-design-text-token="label-lg">Track order status</span>
+        </a>
+        <a href="../customer-home/CustomerHome.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="flex-1 inline-flex items-center justify-center px-gutter-lg min-h-[44px] rounded border border-outline-variant bg-surface text-primary font-label text-label-lg hover:bg-surface-container">
+          <span data-design-text-token="label-lg">Continue shopping</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Order Summary -->
+    <section class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Items in this order</h2>
+        <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-surface-container text-on-surface font-label text-label-sm">UPI · ₹755</span>
+      </div>
+      <div class="divide-y divide-outline-variant">
+        <div class="py-gutter-sm flex items-center justify-between">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Classic Basmati Rice (5 kg) × 1</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">₹545</span>
+        </div>
+        <div class="py-gutter-sm flex items-center justify-between">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Unpolished Toor Dal (1 kg) × 1</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">₹168</span>
+        </div>
+        <div class="py-gutter-sm flex items-center justify-between">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Desi Red Tomatoes (1 kg) × 1</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">₹42</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+
+
+</body></html>

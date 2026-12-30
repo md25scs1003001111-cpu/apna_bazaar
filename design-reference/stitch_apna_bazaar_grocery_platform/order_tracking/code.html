@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Order #AB-1046 — Apna Bazaar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#245C43',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#C2FEDC',
+        'on-primary-container': '#003824',
+        'secondary': '#6E9F63',
+        'on-secondary': '#002201',
+        'secondary-container': '#EAF3EB',
+        'on-secondary-container': '#23501E',
+        'accent': '#E9B85A',
+        'on-accent': '#271900',
+        'accent-container': '#FFEED7',
+        'on-accent-container': '#412D00',
+        'background': '#FAFAF6',
+        'on-background': '#252B27',
+        'surface': '#FFFFFF',
+        'on-surface': '#252B27',
+        'surface-container': '#F3F4EE',
+        'surface-container-low': '#FAFAF6',
+        'surface-container-high': '#EBF3E9',
+        'surface-variant': '#EBF3E9',
+        'on-surface-variant': '#414942',
+        'muted': '#737B73',
+        'outline': '#737B73',
+        'outline-variant': '#DCE5DD',
+        'error': '#B9382C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690002',
+        'success': '#2E7D4F',
+        'on-success': '#FFFFFF',
+        'success-container': '#C2FFD2',
+        'on-success-container': '#00391D',
+        'warning': '#997017',
+        'on-warning': '#060606',
+        'warning-container': '#FFEED7',
+        'on-warning-container': '#271900',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body min-h-[884px] flex flex-col pb-20 md:pb-0" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+    <div class="max-w-5xl mx-auto px-page-margin md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="../customer-profile/CustomerProfile.html" aria-label="Back to orders" class="inline-flex items-center gap-gutter-xs text-on-surface hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Orders</span>
+      </a>
+      <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">#AB-1046</span>
+      <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Preparing</span>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-page-margin md:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <div class="flex flex-col gap-gutter-xs">
+      <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface">Packing your groceries</h1>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Estimated ready for pickup by 1:25 PM at Sharma Kirana</p>
+    </div>
+
+    <!-- 5-Step Order Timeline -->
+    <section class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Order status timeline</h2>
+
+      <ol class="flex flex-col gap-gutter-md">
+        <li class="flex items-start gap-gutter-md">
+          <span class="w-7 h-7 rounded-full bg-success text-on-success flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+          </span>
+          <div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Order received</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">1:05 PM · Sent to Sharma Kirana</span>
+          </div>
+        </li>
+
+        <li class="flex items-start gap-gutter-md">
+          <span class="w-7 h-7 rounded-full bg-success text-on-success flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+          </span>
+          <div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Accepted by shop</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">1:07 PM · Ramesh ji confirmed all items</span>
+          </div>
+        </li>
+
+        <li class="flex items-start gap-gutter-md">
+          <span class="w-7 h-7 rounded-full bg-accent text-on-accent flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">inventory_2</span>
+          </span>
+          <div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary block">Preparing your bag</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Weighing fresh tomatoes &amp; packing staples</span>
+          </div>
+        </li>
+
+        <li class="flex items-start gap-gutter-md">
+          <span class="w-7 h-7 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">storefront</span>
+          </span>
+          <div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant block">Ready for pickup</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">You&#39;ll receive an alert when ready</span>
+          </div>
+        </li>
+
+        <li class="flex items-start gap-gutter-md">
+          <span class="w-7 h-7 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shopping_bag</span>
+          </span>
+          <div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant block">Collected</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Show order #AB-1046 at the counter</span>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Shop & Order Details -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+      <div class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Shop pickup details</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Sharma Kirana &amp; General Store</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">100 Feet Road, Indiranagar · Open till 9:30 PM</p>
+        <div class="pt-gutter-xs flex items-center gap-gutter-sm">
+          <a href="tel:+919845011223" class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+            <span data-design-text-token="label-md">Call shop</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Order summary</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">3 items · ₹755 (UPI Paid)</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Classic Basmati Rice, Toor Dal, Desi Red Tomatoes</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav aria-label="Mobile bottom navigation" class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-outline-variant px-gutter-md py-gutter-xs">
+    <div class="grid grid-cols-4 items-center text-center">
+      <a href="../customer-home/CustomerHome.html" class="flex flex-col items-center gap-0.5 py-1 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../product-catalogue/ProductCatalogue.html" class="flex flex-col items-center gap-0.5 py-1 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">grid_view</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Catalogue</span>
+      </a>
+      <a href="../shopping-cart/ShoppingCart.html" class="flex flex-col items-center gap-0.5 py-1 text-on-surface-variant hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_cart</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Cart (3)</span>
+      </a>
+      <a href="../customer-profile/CustomerProfile.html" class="flex flex-col items-center gap-0.5 py-1 text-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Account</span>
+      </a>
+    </div>
+  </nav>
+
+
+
+</body></html>

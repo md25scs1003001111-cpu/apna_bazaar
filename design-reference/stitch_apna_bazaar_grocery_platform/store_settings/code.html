@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Store Settings — Apna Bazaar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#245C43',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#C2FEDC',
+        'on-primary-container': '#003824',
+        'secondary': '#6E9F63',
+        'on-secondary': '#002201',
+        'secondary-container': '#EAF3EB',
+        'on-secondary-container': '#23501E',
+        'accent': '#E9B85A',
+        'on-accent': '#271900',
+        'accent-container': '#FFEED7',
+        'on-accent-container': '#412D00',
+        'background': '#FAFAF6',
+        'on-background': '#252B27',
+        'surface': '#FFFFFF',
+        'on-surface': '#252B27',
+        'surface-container': '#F3F4EE',
+        'surface-container-low': '#FAFAF6',
+        'surface-container-high': '#EBF3E9',
+        'surface-variant': '#EBF3E9',
+        'on-surface-variant': '#414942',
+        'muted': '#737B73',
+        'outline': '#737B73',
+        'outline-variant': '#DCE5DD',
+        'error': '#B9382C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690002',
+        'success': '#2E7D4F',
+        'on-success': '#FFFFFF',
+        'success-container': '#C2FFD2',
+        'on-success-container': '#00391D',
+        'warning': '#997017',
+        'on-warning': '#060606',
+        'warning-container': '#FFEED7',
+        'on-warning-container': '#271900',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Owner Desktop Sidebar -->
+  <aside class="hidden lg:flex lg:w-60 lg:flex-col lg:shrink-0 min-h-[1024px] bg-surface border-r border-outline-variant p-gutter-lg gap-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="flex items-center gap-gutter-sm">
+      <div class="w-9 h-9 rounded bg-primary flex items-center justify-center shrink-0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 10L7 19H17L19 10H5Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"></path>
+          <path d="M9 10V7C9 5.34315 10.3431 4 12 4C13.6569 4 15 5.34315 15 7V10" stroke="#E9B85A" stroke-width="1.8" stroke-linecap="round"></path>
+        </svg>
+      </div>
+      <div>
+        <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface block leading-tight">Apna Bazaar</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Owner Operations</span>
+      </div>
+    </div>
+
+    <nav aria-label="Owner sidebar navigation" class="flex flex-col gap-gutter-xs flex-1">
+      <a href="../owner-dashboard/OwnerDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+        <span data-design-text-token="label-lg">Dashboard</span>
+      </a>
+      <a href="../order-management/OrderManagement.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+          <span data-design-text-token="label-lg">Orders</span>
+        </span>
+        <span data-design-text-token="label-sm" class="px-1.5 py-0.5 rounded-full bg-accent text-on-accent font-label text-label-sm tabular-nums">4</span>
+      </a>
+      <a href="../product-management/ProductManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+        <span data-design-text-token="label-lg">Products</span>
+      </a>
+      <a href="../inventory-management/InventoryManagement.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">warehouse</span>
+        <span data-design-text-token="label-lg">Inventory</span>
+      </a>
+      <a href="../fresh-arrivals/FreshArrivals.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">eco</span>
+        <span data-design-text-token="label-lg">Fresh Arrivals</span>
+      </a>
+      <a href="../sales-reports/SalesReports.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+        <span data-design-text-token="label-lg">Sales &amp; Reports</span>
+      </a>
+      <a href="../store-settings/StoreSettings.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-secondary-container text-on-secondary-container font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-lg">Store Settings</span>
+      </a>
+    </nav>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-page-margin lg:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Store Settings</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Configure shop hours, pickup availability, and notifications</p>
+      </div>
+      <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90">
+        <span data-design-text-token="label-md">Save settings</span>
+      </button>
+    </header>
+
+    <main class="flex-1 p-page-margin lg:p-gutter-xl max-w-4xl w-full mx-auto flex flex-col gap-gutter-lg">
+
+      <!-- Store Information -->
+      <section class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Shop details</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Shop name</span>
+            <input type="text" value="Sharma Kirana &amp; General Store" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Contact phone</span>
+            <input type="tel" value="+91 98450 11223" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface tabular-nums">
+          </label>
+        </div>
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Store address</span>
+          <input type="text" value="14, 100 Feet Road, Indiranagar, Bengaluru 560038" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface">
+        </label>
+      </section>
+
+      <!-- Hours & Pickup Controls -->
+      <section class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Hours &amp; order acceptance</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Opening time</span>
+            <input type="text" value="7:30 AM" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Closing time</span>
+            <input type="text" value="9:30 PM" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Default prep time</span>
+            <select class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface">
+              <option selected>15–20 mins</option>
+              <option>25–30 mins</option>
+              <option>45 mins</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="flex items-center justify-between gap-gutter-md p-gutter-md rounded bg-surface-container-low border border-outline-variant cursor-pointer">
+          <div>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Store open &amp; accepting online orders</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Pause during afternoon break or stocktaking</span>
+          </div>
+          <input type="checkbox" checked class="w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary">
+        </label>
+      </section>
+
+      <!-- Language & Notifications -->
+      <section class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Language &amp; notifications</h2>
+        <label class="flex flex-col gap-gutter-xs max-w-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Owner dashboard language</span>
+          <select class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface">
+            <option selected>English</option>
+            <option>हिन्दी (Hindi)</option>
+            <option>Hinglish</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-gutter-sm cursor-pointer">
+          <input type="checkbox" checked class="rounded border-outline-variant text-primary focus:ring-primary">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">SMS &amp; WhatsApp alert on new customer orders</span>
+        </label>
+        <label class="flex items-center gap-gutter-sm cursor-pointer">
+          <input type="checkbox" checked class="rounded border-outline-variant text-primary focus:ring-primary">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Daily morning low-stock summary</span>
+        </label>
+      </section>
+
+    </main>
+  </div>
+
+
+
+</body></html>

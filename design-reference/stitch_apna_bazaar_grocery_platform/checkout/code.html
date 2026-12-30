@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — Apna Bazaar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#245C43',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#C2FEDC',
+        'on-primary-container': '#003824',
+        'secondary': '#6E9F63',
+        'on-secondary': '#002201',
+        'secondary-container': '#EAF3EB',
+        'on-secondary-container': '#23501E',
+        'accent': '#E9B85A',
+        'on-accent': '#271900',
+        'accent-container': '#FFEED7',
+        'on-accent-container': '#412D00',
+        'background': '#FAFAF6',
+        'on-background': '#252B27',
+        'surface': '#FFFFFF',
+        'on-surface': '#252B27',
+        'surface-container': '#F3F4EE',
+        'surface-container-low': '#FAFAF6',
+        'surface-container-high': '#EBF3E9',
+        'surface-variant': '#EBF3E9',
+        'on-surface-variant': '#414942',
+        'muted': '#737B73',
+        'outline': '#737B73',
+        'outline-variant': '#DCE5DD',
+        'error': '#B9382C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690002',
+        'success': '#2E7D4F',
+        'on-success': '#FFFFFF',
+        'success-container': '#C2FFD2',
+        'on-success-container': '#00391D',
+        'warning': '#997017',
+        'on-warning': '#060606',
+        'warning-container': '#FFEED7',
+        'on-warning-container': '#271900',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"Fragment Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Task Flow Back Header -->
+  <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+    <div class="max-w-5xl mx-auto px-page-margin md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <a href="../shopping-cart/ShoppingCart.html" aria-label="Back to cart" class="inline-flex items-center gap-gutter-xs text-on-surface hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Back</span>
+      </a>
+      <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Checkout</span>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Step 2 of 2</span>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-page-margin md:px-gutter-xl py-gutter-lg">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+      <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+        <h1 data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface">Pickup &amp; Payment</h1>
+
+        <!-- Customer Details -->
+        <section class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Customer details</h2>
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Full name</span>
+            <input type="text" value="Anjali Deshmukh" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Mobile number</span>
+            <input type="tel" inputmode="numeric" value="+91 98204 51290" class="w-full rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">We&#39;ll send an SMS/WhatsApp alert when your bag is ready</span>
+          </label>
+        </section>
+
+        <!-- Pickup at Shop -->
+        <section class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Collect at shop</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Sharma Kirana, 100 Feet Road, Indiranagar</p>
+            </div>
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Free pickup</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Preferred collection time</span>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm">
+              <label class="flex items-center justify-center gap-gutter-xs p-gutter-sm rounded border-2 border-primary bg-secondary-container text-on-secondary-container cursor-pointer">
+                <input type="radio" name="pickup_slot" checked class="sr-only">
+                <span data-design-text-token="label-md" class="font-label text-label-md">In 20 mins</span>
+              </label>
+              <label class="flex items-center justify-center gap-gutter-xs p-gutter-sm rounded border border-outline-variant bg-surface text-on-surface hover:border-primary cursor-pointer">
+                <input type="radio" name="pickup_slot" class="sr-only">
+                <span data-design-text-token="label-md" class="font-label text-label-md">5:00 – 6:00 PM</span>
+              </label>
+              <label class="flex items-center justify-center gap-gutter-xs p-gutter-sm rounded border border-outline-variant bg-surface text-on-surface hover:border-primary cursor-pointer">
+                <input type="radio" name="pickup_slot" class="sr-only">
+                <span data-design-text-token="label-md" class="font-label text-label-md">7:00 – 8:00 PM</span>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Payment Method -->
+        <section class="rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Payment method</h2>
+          <div class="flex flex-col gap-gutter-sm">
+            <label class="flex items-center justify-between gap-gutter-sm p-gutter-md rounded border-2 border-primary bg-secondary-container cursor-pointer">
+              <div class="flex items-center gap-gutter-sm">
+                <input type="radio" name="payment" checked class="text-primary focus:ring-primary">
+                <div>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">UPI Payment (GPay, PhonePe, Paytm)</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Pay now or scan counter QR</span>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">qr_code_2</span>
+            </label>
+
+            <label class="flex items-center justify-between gap-gutter-sm p-gutter-md rounded border border-outline-variant bg-surface hover:border-primary cursor-pointer">
+              <div class="flex items-center gap-gutter-sm">
+                <input type="radio" name="payment" class="text-primary focus:ring-primary">
+                <div>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface block">Cash at pickup</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Pay directly at Sharma Kirana counter</span>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">payments</span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <!-- Order Summary -->
+      <aside class="lg:col-span-5 rounded-md bg-surface border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Order summary (3 items)</h2>
+        <div class="divide-y divide-outline-variant text-body-md">
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Classic Basmati Rice (5 kg) × 1</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">₹545</span>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Unpolished Toor Dal (1 kg) × 1</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">₹168</span>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Desi Red Tomatoes (1 kg) × 1</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">₹42</span>
+          </div>
+        </div>
+
+        <div class="border-t border-outline-variant pt-gutter-sm flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Subtotal (after ₹73 savings)</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">₹755</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface font-semibold">Amount payable</span>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">₹755</span>
+          </div>
+        </div>
+
+        <a href="../order-confirmation/OrderConfirmation.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Place pickup order · ₹755</span>
+        </a>
+      </aside>
+
+    </div>
+  </main>
+
+
+
+</body></html>
