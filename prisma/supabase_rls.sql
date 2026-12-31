@@ -659,3 +659,22 @@ CREATE POLICY "users_read_own_ai_tool_logs" ON public.ai_tool_execution_logs
         AND (c.user_id = app_private.current_app_user_id() OR app_private.has_app_role('admin'))
     )
   );
+
+-- -----------------------------------------------------------------------------
+-- 10. PHASE 2B-1: CUSTOMER ID + PIN AUTH TABLES (ZERO POSTGREST ACCESS)
+-- -----------------------------------------------------------------------------
+-- Kept synchronized with prisma/migrations/20261231000001_add_customer_id_pin_auth.
+-- All 4 tables enforce RLS with zero policies and explicit REVOKE ALL FROM
+-- PUBLIC, anon, authenticated. `customer_code_seq` is revoked as well.
+
+ALTER TABLE public.customer_credentials ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customer_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customer_action_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customer_auth_attempts ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.customer_credentials FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.customer_sessions FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.customer_action_tokens FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.customer_auth_attempts FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SEQUENCE public.customer_code_seq FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION app_private.prevent_customer_code_change() FROM PUBLIC, anon, authenticated;

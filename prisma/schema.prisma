@@ -130,6 +130,11 @@ enum AiSenderRole {
   tool
 }
 
+enum CustomerTokenPurpose {
+  email_verify
+  pin_reset
+}
+
 // -----------------------------------------------------------------------------
 // A. USER & IDENTITY
 // -----------------------------------------------------------------------------
@@ -159,6 +164,9 @@ model User {
   supportTickets          SupportTicket[]
   supportMessages         SupportMessage[]
   aiConversations         AiConversation[]
+  customerCredential      CustomerCredential?
+  customerSessions        CustomerSession[]
+  customerActionTokens    CustomerActionToken[]
 
   @@index([phone])
   @@index([email])
@@ -221,6 +229,9 @@ model CustomerProfile {
   orders         Order[]
   storeReviews   StoreReview[]
   productReviews ProductReview[]
+  credential     CustomerCredential?
+  sessions       CustomerSession[]
+  actionTokens   CustomerActionToken[]
 
   @@index([customerCode])
   @@index([locationPin])
@@ -1107,4 +1118,87 @@ model AiToolExecutionLog {
 
   @@index([conversationId, executedAt(sort: Desc)])
   @@map("ai_tool_execution_logs")
+}
+
+// -----------------------------------------------------------------------------
+// I. CUSTOMER ID + PIN AUTHENTICATION (Option B — App-Managed Customer Auth)
+// -----------------------------------------------------------------------------
+// Protected by RLS with zero policies and explicit REVOKE ALL FROM anon,
+// authenticated. Accessed strictly via trusted server-side Prisma code.
+
+model CustomerCredential {
+  id                      String    @id @default(uuid()) @db.Uuid
+  userId                  String    @unique @map("user_id") @db.Uuid
+  customerProfileId       String    @unique @map("customer_profile_id") @db.Uuid
+  pinHash                 String    @map("pin_hash")
+  pinAlgorithm            String    @default("argon2id") @map("pin_algorithm")
+  pinPepperVersion        Int       @default(1) @map("pin_pepper_version")
+  pinUpdatedAt            DateTime  @default(now()) @map("pin_updated_at") @db.Timestamptz(3)
+  recoveryEmail           String?   @map("recovery_email")
+  recoveryEmailVerifiedAt DateTime? @map("recovery_email_verified_at") @db.Timestamptz(3)
+  failedAttempts          Int       @default(0) @map("failed_attempts")
+  lastFailedAt            DateTime? @map("last_failed_at") @db.Timestamptz(3)
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+
+  @@map("customer_credentials")
+}
+
+model CustomerSession {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  customerProfileId String    @map("customer_profile_id") @db.Uuid
+  tokenHash         String    @unique @map("token_hash")
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  absoluteExpiresAt DateTime  @map("absolute_expires_at") @db.Timestamptz(3)
+  lastSeenAt        DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedReason     String?   @map("revoked_reason")
+  ipHash            String?   @map("ip_hash")
+  userAgent         String?   @map("user_agent")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+
+  @@index([customerProfileId, revokedAt])
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("customer_sessions")
+}
+
+model CustomerActionToken {
+  id                String               @id @default(uuid()) @db.Uuid
+  userId            String               @map("user_id") @db.Uuid
+  customerProfileId String               @map("customer_profile_id") @db.Uuid
+  purpose           CustomerTokenPurpose
+  tokenHash         String               @unique @map("token_hash")
+  targetEmail       String               @map("target_email")
+  expiresAt         DateTime             @map("expires_at") @db.Timestamptz(3)
+  usedAt            DateTime?            @map("used_at") @db.Timestamptz(3)
+  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, usedAt])
+  @@index([customerProfileId, purpose])
+  @@map("customer_action_tokens")
+}
+
+model CustomerAuthAttempt {
+  id           String   @id @default(uuid()) @db.Uuid
+  customerCode String?  @map("customer_code")
+  ipHash       String   @map("ip_hash")
+  action       String
+  succeeded    Boolean
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([ipHash, customerCode, action, createdAt(sort: Desc)])
+  @@index([ipHash, action, createdAt(sort: Desc)])
+  @@index([customerCode, action, createdAt(sort: Desc)])
+  @@map("customer_auth_attempts")
 }
