@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { isDeployedEnvironment, type EnvLike } from "@/lib/customer-auth/secrets";
 import { normalizeCustomerEmailStrict } from "@/lib/customer-auth/normalization";
 
@@ -20,7 +21,7 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html: string;
-  category: "welcome" | "email_verify" | "pin_reset" | "security_alert";
+  category: "welcome" | "email_verify" | "email_verified" | "pin_reset" | "security_alert";
   idempotencyKey?: string;
 }
 
@@ -643,6 +644,143 @@ export function buildCustomerWelcomeEmail(params: {
     text,
     html,
     idempotencyKey: `welcome:${cleanCode}`,
+  };
+}
+
+export function buildCustomerEmailVerifiedEmail(params: {
+  to: string;
+  customerName: string;
+  customerCode: string;
+  loginUrl: string;
+  env?: EnvLike;
+}): EmailMessage {
+  const safeTo = validateRecipientEmail(params.to);
+  const cleanName = rejectHeaderInjection("customer name", params.customerName);
+  const cleanCode = rejectHeaderInjection("customer ID", params.customerCode);
+  const validatedLoginUrl = validateServerEmailUrl(params.loginUrl, { env: params.env });
+
+  const safeNameHtml = escapeHtml(cleanName);
+  const safeCodeHtml = escapeHtml(cleanCode);
+  const safeLoginUrlHtml = escapeHtml(validatedLoginUrl);
+
+  const subject = "Email Verified! Your Apna Bazaar account is ready.";
+
+  const text = [
+    `Hello ${cleanName},`,
+    ``,
+    `Great news! Your recovery email address has been successfully verified.`,
+    ``,
+    `Your Apna Bazaar account is now ready.`,
+    ``,
+    `Your Customer ID: ${cleanCode}`,
+    `Account status: Email Verified`,
+    ``,
+    `Your six-digit security PIN was successfully configured during registration. Use it along with your Customer ID whenever you log in.`,
+    ``,
+    `For your security, please keep your PIN private and save it in a trusted password manager.`,
+    ``,
+    `You can now log in and start exploring nearby grocery stores, comparing prices and shopping with Apna Bazaar.`,
+    ``,
+    `Login to Apna Bazaar: ${validatedLoginUrl}`,
+    ``,
+    `Thank you for being part of Apna Bazaar!`,
+    ``,
+    `Regards,`,
+    `Team Apna Bazaar`,
+  ].join("\n");
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f3f7f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#17251c;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f7f4;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border:1px solid #d7e4db;border-radius:14px;overflow:hidden;">
+          <tr>
+            <td style="background-color:#14532d;padding:24px 28px;text-align:left;">
+              <div style="font-size:20px;font-weight:700;letter-spacing:0.2px;color:#ffffff;">Apna Bazaar</div>
+              <div style="font-size:12px;color:#bbf7d0;margin-top:4px;">Your neighbourhood grocery marketplace</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;color:#14532d;">Recovery Email Verified!</h1>
+              <p style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#1f2f25;">Hello <strong>${safeNameHtml}</strong>,</p>
+              <p style="margin:0 0 12px 0;font-size:15px;line-height:1.6;color:#33463a;">
+                Great news! Your recovery email address has been successfully verified.
+              </p>
+              <p style="margin:0 0 18px 0;font-size:15px;line-height:1.6;color:#33463a;">
+                Your Apna Bazaar account is now ready.
+              </p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ecfdf5;border:1px solid #86efac;border-radius:10px;margin:0 0 20px 0;">
+                <tr>
+                  <td style="padding:18px 20px;text-align:center;">
+                    <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#166534;margin-bottom:6px;">Your Customer ID</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:24px;font-weight:700;letter-spacing:0.06em;color:#14532d;margin-bottom:10px;">${safeCodeHtml}</div>
+                    <span style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:#15803d;color:#ffffff;font-size:12px;font-weight:600;">Account status: Email Verified</span>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#33463a;">
+                Your six-digit security PIN was successfully configured during registration. Use it along with your Customer ID whenever you log in.
+              </p>
+              <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#33463a;">
+                You can now log in and start exploring nearby grocery stores, comparing prices and shopping with Apna Bazaar.
+              </p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px 0;">
+                <tr>
+                  <td align="center" style="border-radius:8px;background-color:#15803d;">
+                    <a href="${safeLoginUrlHtml}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">Login to Apna Bazaar</a>
+                  </td>
+                </tr>
+              </table>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8faf8;border-left:3px solid #15803d;border-radius:4px;margin:0 0 20px 0;">
+                <tr>
+                  <td style="padding:12px 14px;font-size:13px;line-height:1.5;color:#33463a;">
+                    <strong style="color:#14532d;">Security reminder:</strong> For your security, please keep your PIN private and save it in a trusted password manager.
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0;font-size:14px;line-height:1.6;color:#33463a;">
+                Thank you for being part of Apna Bazaar!<br />
+                Regards,<br />
+                <strong style="color:#14532d;">Team Apna Bazaar</strong>
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 28px;background-color:#f8faf8;border-top:1px solid #e2ebe5;font-size:12px;line-height:1.5;color:#5b6e62;">
+              If the button above does not work, copy and open this link:<br />
+              <span style="word-break:break-all;color:#166534;">${safeLoginUrlHtml}</span>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const emailDigest = crypto
+    .createHash("sha256")
+    .update(safeTo, "utf8")
+    .digest("hex")
+    .slice(0, 12);
+
+  return {
+    to: safeTo,
+    category: "email_verified",
+    subject,
+    text,
+    html,
+    // Primary duplicate guard is atomic single-use DB token consumption (`used_at IS NULL`).
+    // This header/key provides supplementary in-process (restart-volatile) and Resend-side dedupe.
+    idempotencyKey: `email-verified:${cleanCode}:${emailDigest}`,
   };
 }
 

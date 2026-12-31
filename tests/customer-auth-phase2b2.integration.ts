@@ -206,9 +206,45 @@ async function run() {
       assert.equal(credAfter?.failedAttempts, 0);
     });
 
-    await test("5. Atomic email verification token replay allows strictly 1 success", async () => {
-      const verifyTok = createActionToken("email_verify");
+    await test("5. Email verification handles invalid, expired, concurrent replay, already-verified, and provider failure safely", async () => {
+      // 5a. Invalid token rejected
+      await assert.rejects(
+        () =>
+          verifyCustomerEmailToken("invalid-token-format", {
+            ipBucket: makeBucket("198.51.100.38"),
+            env,
+          }),
+        (e: unknown) => e instanceof CustomerAuthError && e.status === 400
+      );
+
+      // 5b. Expired email_verify token rejected
       const cpA = await prisma.customerProfile.findUniqueOrThrow({ where: { userId: userIdA } });
+      const expiredVerify = createActionToken(
+        "email_verify",
+        new Date(Date.now() - 25 * 60 * 60 * 1000)
+      );
+      await prisma.customerActionToken.create({
+        data: {
+          userId: userIdA,
+          customerProfileId: cpA.id,
+          purpose: "email_verify",
+          tokenHash: expiredVerify.tokenHash,
+          targetEmail: emailA,
+          expiresAt: expiredVerify.expiresAt,
+          createdAt: expiredVerify.createdAt,
+        },
+      });
+      await assert.rejects(
+        () =>
+          verifyCustomerEmailToken(expiredVerify.rawToken, {
+            ipBucket: makeBucket("198.51.100.39"),
+            env,
+          }),
+        (e: unknown) => e instanceof CustomerAuthError && e.status === 400
+      );
+
+      // 5c. Concurrent replay of valid token allows strictly 1 success & fires confirmation preview once
+      const verifyTok = createActionToken("email_verify");
       await prisma.customerActionToken.create({
         data: {
           userId: userIdA,
@@ -221,16 +257,80 @@ async function run() {
       });
 
       const replay = await Promise.allSettled([
-        verifyCustomerEmailToken(verifyTok.rawToken, { ipBucket: makeBucket("198.51.100.40") }),
-        verifyCustomerEmailToken(verifyTok.rawToken, { ipBucket: makeBucket("198.51.100.41") }),
+        verifyCustomerEmailToken(verifyTok.rawToken, { ipBucket: makeBucket("198.51.100.40"), env }),
+        verifyCustomerEmailToken(verifyTok.rawToken, { ipBucket: makeBucket("198.51.100.41"), env }),
       ]);
-      const okCount = replay.filter((r) => r.status === "fulfilled").length;
-      const failCount = replay.filter((r) => r.status === "rejected").length;
-      assert.equal(okCount, 1);
-      assert.equal(failCount, 1);
+      const fulfilled = replay.filter(
+        (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof verifyCustomerEmailToken>>> =>
+          r.status === "fulfilled"
+      );
+      const rejected = replay.filter((r) => r.status === "rejected");
+      assert.equal(fulfilled.length, 1);
+      assert.equal(rejected.length, 1);
+      assert.equal(fulfilled[0].value.verified, true);
+      assert.equal(fulfilled[0].value.confirmationEmailDelivery?.provider, "console");
+      assert.equal(fulfilled[0].value.confirmationEmailDelivery?.previewOnly, true);
+      assert.equal(fulfilled[0].value.confirmationEmailDelivery?.sent, false);
 
       const cred = await prisma.customerCredential.findUniqueOrThrow({ where: { userId: userIdA } });
       assert.ok(cred.recoveryEmailVerifiedAt);
+
+      // 5d. Reused token rejected
+      await assert.rejects(
+        () =>
+          verifyCustomerEmailToken(verifyTok.rawToken, {
+            ipBucket: makeBucket("198.51.100.42"),
+            env,
+          }),
+        (e: unknown) => e instanceof CustomerAuthError && e.status === 400
+      );
+
+      // 5e. Already-verified account consuming another token does NOT trigger another confirmation email
+      const extraTok = createActionToken("email_verify");
+      await prisma.customerActionToken.create({
+        data: {
+          userId: userIdA,
+          customerProfileId: cpA.id,
+          purpose: "email_verify",
+          tokenHash: extraTok.tokenHash,
+          targetEmail: emailA,
+          expiresAt: extraTok.expiresAt,
+        },
+      });
+      const alreadyVerifiedRes = await verifyCustomerEmailToken(extraTok.rawToken, {
+        ipBucket: makeBucket("198.51.100.43"),
+        env,
+      });
+      assert.equal(alreadyVerifiedRes.verified, true);
+      assert.equal(alreadyVerifiedRes.confirmationEmailDelivery, null);
+
+      // 5f. Notification failure (fail-closed prod/console) NEVER reverses successful verification
+      const cpB = await prisma.customerProfile.findUniqueOrThrow({ where: { userId: userIdB } });
+      const failTokB = createActionToken("email_verify");
+      await prisma.customerActionToken.create({
+        data: {
+          userId: userIdB,
+          customerProfileId: cpB.id,
+          purpose: "email_verify",
+          tokenHash: failTokB.tokenHash,
+          targetEmail: emailB,
+          expiresAt: failTokB.expiresAt,
+        },
+      });
+      const failNotifyRes = await verifyCustomerEmailToken(failTokB.rawToken, {
+        ipBucket: makeBucket("198.51.100.44"),
+        env: { NODE_ENV: "production", EMAIL_PROVIDER: "console" },
+      });
+      assert.equal(failNotifyRes.verified, true);
+      assert.equal(failNotifyRes.confirmationEmailDelivery?.provider, "unavailable");
+      assert.equal(failNotifyRes.confirmationEmailDelivery?.sent, false);
+      const credB = await prisma.customerCredential.findUniqueOrThrow({ where: { userId: userIdB } });
+      assert.ok(credB.recoveryEmailVerifiedAt);
+      // Reset B back to unverified so test #6 still tests unverified forgot-pin anti-enumeration
+      await prisma.customerCredential.update({
+        where: { userId: userIdB },
+        data: { recoveryEmailVerifiedAt: null },
+      });
     });
 
     await test("6. Forgot PIN returns identical generic response; concurrent reset-pin replay consumes token once and revokes all sessions", async () => {

@@ -34,6 +34,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       verified: result.verified,
+      confirmationEmailDelivery: result.confirmationEmailDelivery,
       message: "Your recovery email has been verified. Forgot PIN recovery is now enabled.",
     });
   } catch (err) {

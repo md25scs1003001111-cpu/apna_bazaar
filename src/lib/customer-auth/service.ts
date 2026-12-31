@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import type { AuthenticatedAccount } from "@/lib/auth/types";
 import {
   EmailConfigurationError,
+  buildCustomerEmailVerifiedEmail,
   buildCustomerPinResetEmail,
   buildCustomerVerificationEmail,
   buildCustomerWelcomeEmail,
@@ -654,7 +655,7 @@ export async function loginCustomerWithPin(
 
 export async function verifyCustomerEmailToken(
   rawToken: string,
-  meta: { ipBucket: ClientIpBucket; now?: Date }
+  meta: { ipBucket: ClientIpBucket; env?: EnvLike; now?: Date }
 ) {
   const now = meta.now ?? new Date();
   if (!isValidOpaqueTokenFormat(rawToken)) {
@@ -683,7 +684,7 @@ export async function verifyCustomerEmailToken(
   const tokenHash = hashOpaqueToken(rawToken);
 
   const result = await prisma.$transaction(async (tx) => {
-    // Atomic single-use consumption — prevents concurrent replay!
+    // Atomic single-use consumption — prevents concurrent replay & duplicate emails!
     const consumed = await tx.$queryRaw<
       Array<{
         id: string;
@@ -708,14 +709,26 @@ export async function verifyCustomerEmailToken(
     const row = consumed[0];
     const cred = await tx.customerCredential.findUnique({
       where: { customerProfileId: row.customer_profile_id },
-      select: { id: true, recoveryEmail: true },
+      select: {
+        id: true,
+        recoveryEmail: true,
+        recoveryEmailVerifiedAt: true,
+        customerProfile: {
+          select: {
+            fullName: true,
+            customerCode: true,
+          },
+        },
+      },
     });
     if (!cred) return null;
 
+    let newlyVerified = false;
     if (
       cred.recoveryEmail &&
       cred.recoveryEmail.trim().toLowerCase() === row.target_email.trim().toLowerCase()
     ) {
+      newlyVerified = cred.recoveryEmailVerifiedAt === null;
       await tx.customerCredential.update({
         where: { id: cred.id },
         data: { recoveryEmailVerifiedAt: now },
@@ -728,7 +741,11 @@ export async function verifyCustomerEmailToken(
 
     return {
       verified: true,
+      newlyVerified,
       customerProfileId: row.customer_profile_id,
+      committedName: cred.customerProfile.fullName,
+      committedCode: cred.customerProfile.customerCode,
+      committedEmail: cred.recoveryEmail,
     };
   });
 
@@ -739,7 +756,30 @@ export async function verifyCustomerEmailToken(
     );
   }
 
-  return { verified: true };
+  // Send confirmation email strictly AFTER DB commit, ONLY when newly verified.
+  // URL building and send execute inside deliverEmailSafely() so provider or
+  // APP_ORIGIN failures NEVER reverse successful email verification.
+  let confirmationEmailDelivery: EmailSendResult | null = null;
+  if (result.newlyVerified && result.committedEmail) {
+    confirmationEmailDelivery = await deliverEmailSafely(
+      () => {
+        const loginUrl = buildServerAppUrl("/auth/customer/login", undefined, meta.env);
+        return buildCustomerEmailVerifiedEmail({
+          to: result.committedEmail!,
+          customerName: result.committedName,
+          customerCode: result.committedCode,
+          loginUrl,
+          env: meta.env,
+        });
+      },
+      meta.env
+    );
+    console.info(
+      `[customer-auth] Email verified confirmation status (${result.committedCode}): provider=${confirmationEmailDelivery.provider} sent=${confirmationEmailDelivery.sent} previewOnly=${confirmationEmailDelivery.previewOnly}`
+    );
+  }
+
+  return { verified: true, confirmationEmailDelivery };
 }
 
 export async function resendCustomerEmailVerification(
