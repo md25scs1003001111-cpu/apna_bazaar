@@ -53,7 +53,7 @@ export default function CustomerAuthChoicePage() {
                     Login to Existing Account
                   </span>
                   <span className="font-body text-body-sm opacity-90">
-                    Use email/password or mobile OTP via Supabase Auth
+                    Sign in with your Customer ID &amp; 6-digit PIN
                   </span>
                 </div>
               </div>
@@ -71,7 +71,7 @@ export default function CustomerAuthChoicePage() {
                     Create a New Account
                   </span>
                   <span className="font-body text-body-sm text-on-surface-variant">
-                    Register with mobile verification, address &amp; nearby area
+                    Get your permanent Customer ID with mobile, email &amp; PIN
                   </span>
                 </div>
               </div>

@@ -4,33 +4,76 @@ import {
   getVerifiedAuthContext,
 } from "@/lib/auth/guards";
 import { mapAuthUserToVerifiedFlags } from "@/lib/auth/provisioning";
+import {
+  clearCustomerSessionCookie,
+  readCustomerSessionCookieFromRequest,
+  setCustomerSessionCookie,
+} from "@/lib/customer-auth/http";
+import {
+  getVerifiedCustomerSessionByToken,
+  mapCustomerContextToAccount,
+} from "@/lib/customer-auth/session";
 
 /**
- * Returns the currently verified Supabase Auth user and provisioned application account.
+ * Dual-mode authoritative session endpoint (strictly isolated):
+ * 1. Customer ID + PIN opaque DB-backed session (`ab_customer_session`).
+ * 2. Supabase Auth JWT session (Retailers, Admins, legacy unmigrated Customers).
  * NEVER auto-creates a customer or retailer row on read.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const rawCustomerToken = readCustomerSessionCookieFromRequest(request);
+  let clearedStaleCustomerCookie = false;
+
+  if (rawCustomerToken) {
+    const customerCtx = await getVerifiedCustomerSessionByToken(rawCustomerToken, {
+      renew: true,
+    });
+    if (customerCtx) {
+      const response = NextResponse.json({
+        authenticated: true,
+        authSource: "customer_pin",
+        account: mapCustomerContextToAccount(customerCtx),
+        recoveryEmailVerified: customerCtx.recoveryEmailVerified,
+        needsProvisioning: false,
+      });
+      if (customerCtx.renewed) {
+        setCustomerSessionCookie(response, rawCustomerToken, {
+          expiresAt: customerCtx.expiresAt,
+          absoluteExpiresAt: customerCtx.absoluteExpiresAt,
+          revokedAt: null,
+        });
+      }
+      return response;
+    }
+    clearedStaleCustomerCookie = true;
+  }
+
   let ctx;
   try {
     ctx = await getVerifiedAuthContext();
   } catch (err) {
     if (err instanceof AuthServiceUnavailableError) {
-      return NextResponse.json(
+      const res = NextResponse.json(
         { authenticated: false, account: null, error: err.message },
         { status: 503 }
       );
+      if (clearedStaleCustomerCookie) clearCustomerSessionCookie(res);
+      return res;
     }
     throw err;
   }
 
   if (!ctx) {
-    return NextResponse.json({ authenticated: false, account: null }, { status: 401 });
+    const res = NextResponse.json({ authenticated: false, account: null }, { status: 401 });
+    if (clearedStaleCustomerCookie) clearCustomerSessionCookie(res);
+    return res;
   }
 
   const flags = mapAuthUserToVerifiedFlags(ctx.authUser);
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     authenticated: true,
+    authSource: "supabase",
     authUser: {
       id: ctx.authUser.id,
       email: flags.email,
@@ -41,4 +84,6 @@ export async function GET() {
     account: ctx.account,
     needsProvisioning: ctx.account === null,
   });
+  if (clearedStaleCustomerCookie) clearCustomerSessionCookie(response);
+  return response;
 }

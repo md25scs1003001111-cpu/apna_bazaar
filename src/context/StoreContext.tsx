@@ -1106,9 +1106,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  // Hydrate server-verified Supabase Auth session on client mount
+  // Hydrate server-verified session (Customer ID + PIN or Supabase Auth) on client mount
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
     let active = true;
     fetch("/api/auth/me", { credentials: "include" })
       .then(async (res) => {
@@ -1145,12 +1144,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         rememberMe: false,
       },
     }));
+    void fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      keepalive: true,
+    }).catch(() => undefined);
     if (isSupabaseConfigured()) {
-      void fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
-        keepalive: true,
-      }).catch(() => undefined);
       try {
         const supabase = createSupabaseBrowserClient();
         void supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
