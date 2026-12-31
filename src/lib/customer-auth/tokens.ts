@@ -30,13 +30,28 @@ export function hashOpaqueToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken.trim(), "utf8").digest("hex");
 }
 
+const HEX_EVEN_RE = /^(?:[0-9a-fA-F]{2})+$/;
+
+/**
+ * Byte-length-validated constant-time comparison for even-length hex digests.
+ * Rejects empty, odd-length, non-hex, and mismatched UTF-8 byte-length inputs
+ * without throwing RangeError.
+ */
 export function timingSafeHexEqual(a: string, b: string): boolean {
-  if (a.length !== b.length || a.length === 0) return false;
-  try {
-    return crypto.timingSafeEqual(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
-  } catch {
+  const rawBytesA = Buffer.from(a, "utf8");
+  const rawBytesB = Buffer.from(b, "utf8");
+  if (rawBytesA.byteLength === 0 || rawBytesA.byteLength !== rawBytesB.byteLength) {
     return false;
   }
+  if (!HEX_EVEN_RE.test(a) || !HEX_EVEN_RE.test(b)) {
+    return false;
+  }
+  const bytesA = Buffer.from(a, "hex");
+  const bytesB = Buffer.from(b, "hex");
+  if (bytesA.byteLength === 0 || bytesA.byteLength !== bytesB.byteLength) {
+    return false;
+  }
+  return crypto.timingSafeEqual(bytesA, bytesB);
 }
 
 export function computeNewSessionExpiries(now: Date = new Date()): {

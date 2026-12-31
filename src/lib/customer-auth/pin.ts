@@ -135,49 +135,140 @@ export async function hashCustomerPin(
 export interface PinVerifyResult {
   valid: boolean;
   usedPreviousPepper: boolean;
+  rehashRequired: boolean;
+  matchedPepperVersion: number | null;
+}
+
+export interface PinVerifyOptions {
+  /** Stored `customer_credentials.pin_pepper_version` — REQUIRED so verification only uses the matching pepper. */
+  storedPepperVersion: number;
+  pepper?: string;
+  pepperVersion?: number;
+  previousPepper?: string;
+  previousVersion?: number;
 }
 
 /**
- * Verifies a 6-digit PIN against a stored Argon2id hash.
- * Supports optional rotation via PIN_PEPPER_PREVIOUS without throwing on bad hashes.
+ * Verifies a 6-digit PIN against a stored Argon2id hash while strictly respecting
+ * `storedPepperVersion`.
+ * - Single-hop rotation only: `previousPepper` is tried ONLY when
+ *   `storedPepperVersion === previousVersion`.
+ * - Unknown/retired pepper versions fail closed without guessing other peppers.
+ * - Throws/returns `{ valid: false }` on malformed hashes or duplicate peppers.
  */
 export async function verifyCustomerPin(
   rawPin: string,
   storedHash: string,
-  options?: { pepper?: string; previousPepper?: string }
+  options: PinVerifyOptions
 ): Promise<PinVerifyResult> {
+  const fail: PinVerifyResult = {
+    valid: false,
+    usedPreviousPepper: false,
+    rehashRequired: false,
+    matchedPepperVersion: null,
+  };
+
   const pin = rawPin.trim();
-  if (!SIX_DIGIT_PIN_RE.test(pin) || !storedHash.startsWith("$argon2id$")) {
-    return { valid: false, usedPreviousPepper: false };
+  const storedVersion = options.storedPepperVersion;
+  if (
+    !SIX_DIGIT_PIN_RE.test(pin) ||
+    !storedHash.startsWith("$argon2id$") ||
+    !Number.isInteger(storedVersion) ||
+    storedVersion < 1
+  ) {
+    return fail;
   }
 
-  const resolved = options?.pepper
-    ? { pepper: options.pepper, previousPepper: options.previousPepper }
+  const resolved = options.pepper
+    ? {
+        pepper: options.pepper,
+        version: options.pepperVersion ?? 1,
+        previousPepper: options.previousPepper,
+        previousVersion: options.previousVersion,
+      }
     : getPinPepper();
 
-  try {
-    const currentPeppered = computePepperedPinDigest(pin, resolved.pepper);
-    const ok = await argon2Verify(storedHash, currentPeppered, ARGON2_PIN_OPTIONS);
-    if (ok) {
-      return { valid: true, usedPreviousPepper: false };
+  if (resolved.previousPepper) {
+    const curDigest = crypto.createHash("sha256").update(resolved.pepper, "utf8").digest();
+    const prevDigest = crypto.createHash("sha256").update(resolved.previousPepper, "utf8").digest();
+    if (crypto.timingSafeEqual(curDigest, prevDigest)) {
+      throw new Error("PIN_PEPPER_PREVIOUS must differ from PIN_PEPPER.");
     }
-  } catch {
-    return { valid: false, usedPreviousPepper: false };
+    if (
+      resolved.previousVersion === undefined ||
+      !Number.isInteger(resolved.previousVersion) ||
+      resolved.previousVersion < 1 ||
+      resolved.previousVersion >= resolved.version
+    ) {
+      throw new Error("previousVersion must be a positive integer strictly less than current pepper version.");
+    }
   }
 
-  if (resolved.previousPepper) {
+  if (storedVersion === resolved.version) {
+    try {
+      const currentPeppered = computePepperedPinDigest(pin, resolved.pepper);
+      const ok = await argon2Verify(storedHash, currentPeppered, ARGON2_PIN_OPTIONS);
+      return ok
+        ? {
+            valid: true,
+            usedPreviousPepper: false,
+            rehashRequired: false,
+            matchedPepperVersion: resolved.version,
+          }
+        : fail;
+    } catch {
+      return fail;
+    }
+  }
+
+  if (
+    resolved.previousPepper &&
+    resolved.previousVersion !== undefined &&
+    storedVersion === resolved.previousVersion
+  ) {
     try {
       const prevPeppered = computePepperedPinDigest(pin, resolved.previousPepper);
       const ok = await argon2Verify(storedHash, prevPeppered, ARGON2_PIN_OPTIONS);
-      if (ok) {
-        return { valid: true, usedPreviousPepper: true };
-      }
+      return ok
+        ? {
+            valid: true,
+            usedPreviousPepper: true,
+            rehashRequired: true,
+            matchedPepperVersion: resolved.previousVersion,
+          }
+        : fail;
     } catch {
-      return { valid: false, usedPreviousPepper: false };
+      return fail;
     }
   }
 
-  return { valid: false, usedPreviousPepper: false };
+  // Retired or unknown version — fail closed rather than testing unrelated peppers.
+  return fail;
+}
+
+/**
+ * Builds the compare-and-swap (CAS) Prisma update payload for atomic lazy pepper
+ * rehashing in Phase 2B-2. Prevents concurrent logins or PIN resets from overwriting
+ * a newer hash/version.
+ */
+export function buildAtomicPepperRehashUpdate(params: {
+  credentialId: string;
+  previousPinHash: string;
+  previousPepperVersion: number;
+  rehashed: PinHashResult;
+}) {
+  return {
+    where: {
+      id: params.credentialId,
+      pinPepperVersion: params.previousPepperVersion,
+      pinHash: params.previousPinHash,
+    },
+    data: {
+      pinHash: params.rehashed.pinHash,
+      pinAlgorithm: params.rehashed.pinAlgorithm,
+      pinPepperVersion: params.rehashed.pinPepperVersion,
+    },
+  } as const;
 }
 
 /**

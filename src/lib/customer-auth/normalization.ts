@@ -67,7 +67,86 @@ export function extractIndianMobileLast10(raw: string): string | null {
 
 export type UniqueConflictKind = "email" | "phone" | "customer_code" | "unknown";
 
-function extractConstraintSignal(error: unknown): { code: string; detail: string } | null {
+const EXACT_CONSTRAINT_MAP = new Map<string, Exclude<UniqueConflictKind, "unknown">>([
+  ["idx_users_email_lower_unique", "email"],
+  ["users_email_key", "email"],
+  ["idx_customer_credentials_recovery_email_lower_unique", "email"],
+  ["idx_users_phone_last10_unique", "phone"],
+  ["users_phone_key", "phone"],
+  ["customer_profiles_customer_code_key", "customer_code"],
+]);
+
+const EXACT_TARGET_FIELD_MAP = new Map<string, Exclude<UniqueConflictKind, "unknown">>([
+  ["email", "email"],
+  ["recovery_email", "email"],
+  ["recoveryemail", "email"],
+  ["phone", "phone"],
+  ["customer_code", "customer_code"],
+  ["customercode", "customer_code"],
+]);
+
+function matchExactConstraintName(value: string): Exclude<UniqueConflictKind, "unknown"> | null {
+  const normalized = value.trim().toLowerCase().replace(/^"+|"+$/g, "");
+  return EXACT_CONSTRAINT_MAP.get(normalized) ?? null;
+}
+
+function classifyTargets(target: unknown): Exclude<UniqueConflictKind, "unknown"> | null {
+  const items = Array.isArray(target)
+    ? target.map(String)
+    : typeof target === "string"
+      ? [target]
+      : [];
+
+  if (items.length === 0) return null;
+
+  // Check exact constraint names first (Prisma sometimes puts index name in meta.target)
+  for (const item of items) {
+    const exact = matchExactConstraintName(item);
+    if (exact) return exact;
+  }
+
+  // Then check exact field names
+  const matchedKinds = new Set<Exclude<UniqueConflictKind, "unknown">>();
+  for (const item of items) {
+    const normalized = item.trim().toLowerCase().replace(/^"+|"+$/g, "");
+    const fieldKind = EXACT_TARGET_FIELD_MAP.get(normalized);
+    if (fieldKind) matchedKinds.add(fieldKind);
+  }
+  return matchedKinds.size === 1 ? [...matchedKinds][0] : null;
+}
+
+function classifyMessageFallback(message: string): UniqueConflictKind {
+  const lower = message.toLowerCase();
+
+  // First check exact PostgreSQL constraint/index names mentioned verbatim
+  const exactHits = new Set<Exclude<UniqueConflictKind, "unknown">>();
+  for (const [name, kind] of EXACT_CONSTRAINT_MAP.entries()) {
+    if (lower.includes(name)) {
+      exactHits.add(kind);
+    }
+  }
+  if (exactHits.size === 1) {
+    return [...exactHits][0];
+  }
+
+  // Final fallback: generic field-name tokens — return "unknown" if ambiguous
+  const genericHits = new Set<Exclude<UniqueConflictKind, "unknown">>();
+  if (/\bcustomer_code\b/.test(lower)) genericHits.add("customer_code");
+  if (/\bphone\b/.test(lower)) genericHits.add("phone");
+  if (/\brecovery_email\b|\bemail\b/.test(lower)) genericHits.add("email");
+
+  return genericHits.size === 1 ? [...genericHits][0] : "unknown";
+}
+
+/**
+ * Maps Prisma P2002 / PostgreSQL 23505 unique violations to exact business conflicts.
+ * Precedence:
+ *   1. Exact PostgreSQL constraint/index name (`constraint` / `meta.constraint`).
+ *   2. Exact Prisma `meta.target` constraint or field name.
+ *   3. Message fallback (exact constraint names first, then unambiguous field regex).
+ * Never auto-merge conflicting accounts.
+ */
+export function classifyUniqueConstraintConflict(error: unknown): UniqueConflictKind | null {
   if (!error || typeof error !== "object") return null;
   const err = error as {
     code?: unknown;
@@ -81,54 +160,26 @@ function extractConstraintSignal(error: unknown): { code: string; detail: string
     return null;
   }
 
-  const parts: string[] = [];
-  if (typeof err.constraint === "string") parts.push(err.constraint);
-  if (err.meta) {
-    if (Array.isArray(err.meta.target)) {
-      parts.push(...err.meta.target.map(String));
-    } else if (typeof err.meta.target === "string") {
-      parts.push(err.meta.target);
+  // 1. Exact constraint/index names from PostgreSQL or Prisma metadata
+  const constraintCandidates = [err.constraint, err.meta?.constraint];
+  for (const candidate of constraintCandidates) {
+    if (typeof candidate === "string") {
+      const hit = matchExactConstraintName(candidate);
+      if (hit) return hit;
     }
-    if (typeof err.meta.constraint === "string") parts.push(err.meta.constraint);
-    if (typeof err.meta.message === "string") parts.push(err.meta.message);
   }
-  if (typeof err.message === "string") parts.push(err.message);
 
-  return { code, detail: parts.join(" ").toLowerCase() };
-}
+  // 2. Prisma meta.target
+  const targetHit = classifyTargets(err.meta?.target);
+  if (targetHit) return targetHit;
 
-/**
- * Maps Prisma P2002 / PostgreSQL 23505 unique violations to exact business conflicts.
- * Never auto-merge conflicting accounts.
- */
-export function classifyUniqueConstraintConflict(error: unknown): UniqueConflictKind | null {
-  const signal = extractConstraintSignal(error);
-  if (!signal) return null;
+  // 3. Final fallback: error message text (exact names before generic tokens)
+  const fallbackMessages = [err.meta?.message, err.message]
+    .filter((m): m is string => typeof m === "string" && m.trim().length > 0)
+    .join(" ");
 
-  const { detail } = signal;
-  if (
-    detail.includes("idx_users_email_lower_unique") ||
-    detail.includes("users_email_key") ||
-    detail.includes("idx_customer_credentials_recovery_email_lower_unique") ||
-    detail.includes("recovery_email") ||
-    /\bemail\b/.test(detail)
-  ) {
-    return "email";
-  }
-  if (
-    detail.includes("idx_users_phone_last10_unique") ||
-    detail.includes("users_phone_key") ||
-    /\bphone\b/.test(detail)
-  ) {
-    return "phone";
-  }
-  if (
-    detail.includes("customer_profiles_customer_code_key") ||
-    detail.includes("customer_code")
-  ) {
-    return "customer_code";
-  }
-  return "unknown";
+  if (!fallbackMessages) return "unknown";
+  return classifyMessageFallback(fallbackMessages);
 }
 
 export function isSafeToRetryCustomerCodeAllocation(error: unknown): boolean {
