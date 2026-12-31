@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { NextResponse } from "next/server";
 import {
   buildServerAppUrl,
@@ -115,6 +117,31 @@ test("buildServerAppUrl builds links strictly from server-configured origin", ()
   assert.throws(() =>
     buildServerAppUrl("/auth/customer/reset-pin", { token: "abc" }, { NODE_ENV: "production" })
   );
+});
+
+test("B-1 regression: verify-email page requires explicit button click and guards double-submit", () => {
+  const src = fs.readFileSync(
+    path.join(process.cwd(), "src/app/auth/customer/verify-email/page.tsx"),
+    "utf8"
+  );
+  assert.equal(src.includes("useEffect("), false, "Must NOT auto-POST verification on mount");
+  assert.match(src, /inFlightRef\.current/);
+  assert.match(src, /Confirm &amp; Verify Email/);
+  assert.match(src, /onClick=\{handleConfirmVerify\}/);
+});
+
+test("B-4 regression: resend-verification and change-pin UI controls are wired", () => {
+  const securityCard = fs.readFileSync(
+    path.join(process.cwd(), "src/components/customer/CustomerSecurityCard.tsx"),
+    "utf8"
+  );
+  const registerPage = fs.readFileSync(
+    path.join(process.cwd(), "src/app/auth/customer/register/page.tsx"),
+    "utf8"
+  );
+  assert.match(securityCard, /\/api\/auth\/customer\/resend-verification/);
+  assert.match(securityCard, /\/api\/auth\/customer\/change-pin/);
+  assert.match(registerPage, /\/api\/auth\/customer\/resend-verification/);
 });
 
 console.log(`\nPhase 2B-2 unit tests passed: ${passed}/${passed}`);

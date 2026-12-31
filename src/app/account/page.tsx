@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { CustomerShell } from "@/components/customer/CustomerShell";
 import { CustomerInsightsSection } from "@/components/customer/CustomerInsightsSection";
+import { CustomerSecurityCard } from "@/components/customer/CustomerSecurityCard";
 import { AccountAvatar } from "@/components/ui/AccountAvatar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
@@ -579,6 +580,9 @@ export default function CustomerAccountPage() {
             />
           )}
         </section>
+
+        {/* Security & PIN (Customer ID + PIN accounts only) */}
+        <CustomerSecurityCard />
 
         {/* Saved Products */}
         <section className="flex flex-col gap-gutter-md">

@@ -5,6 +5,7 @@ import {
   registerCustomerWithPin,
   loginCustomerWithPin,
   verifyCustomerEmailToken,
+  resendCustomerEmailVerification,
   resetCustomerPinWithToken,
   changeCustomerPin,
   requestCustomerPinReset,
@@ -427,7 +428,7 @@ async function run() {
       assert.equal(afterLogout, null);
     });
 
-    await test("8. Change PIN isolates Customer A & revokes other sessions", async () => {
+    await test("8. Change PIN isolates Customer A, revokes other sessions, and rate-limits across sessions", async () => {
       const login1 = await loginCustomerWithPin(
         { customerCode: codeA, pin: TEST_PIN_2 },
         { ipBucket: makeBucket("198.51.100.70"), userAgent: "device-1" }
@@ -437,14 +438,69 @@ async function run() {
         { ipBucket: makeBucket("198.51.100.71"), userAgent: "device-2" }
       );
       const ctx1 = await getVerifiedCustomerSessionByToken(login1.rawSessionToken, { renew: false });
-      assert.ok(ctx1);
-      // Confirm session A belongs strictly to Customer A, NOT Customer B
+      const ctx2 = await getVerifiedCustomerSessionByToken(login2.rawSessionToken, { renew: false });
+      assert.ok(ctx1 && ctx2);
       assert.equal(ctx1.appUserId, userIdA);
       assert.notEqual(ctx1.appUserId, userIdB);
 
-      await changeCustomerPin(ctx1, { currentPin: TEST_PIN_2, newPin: "628491" });
+      // Legitimate change PIN succeeds & revokes other session
+      await changeCustomerPin(ctx1, { currentPin: TEST_PIN_2, newPin: "628491" }, {
+        ipBucket: makeBucket("198.51.100.70"),
+      });
       assert.ok(await getVerifiedCustomerSessionByToken(login1.rawSessionToken, { renew: false }));
       assert.equal(await getVerifiedCustomerSessionByToken(login2.rawSessionToken, { renew: false }), null);
+
+      // Create a second active session after PIN change to test cross-session rate limiting (B-3)
+      const login3 = await loginCustomerWithPin(
+        { customerCode: codeA, pin: "628491" },
+        { ipBucket: makeBucket("198.51.100.72"), userAgent: "device-3" }
+      );
+      const ctx3 = await getVerifiedCustomerSessionByToken(login3.rawSessionToken, { renew: false });
+      assert.ok(ctx3);
+
+      // 8 concurrent wrong currentPin attempts split across TWO different sessions & IPs
+      const burst = await Promise.allSettled(
+        Array.from({ length: 8 }, (_, i) =>
+          changeCustomerPin(
+            i % 2 === 0 ? ctx1 : ctx3,
+            { currentPin: "918273", newPin: "519284" },
+            { ipBucket: makeBucket(i % 2 === 0 ? "198.51.100.73" : "198.51.100.74") }
+          )
+        )
+      );
+      const statuses = burst.map((r) =>
+        r.status === "rejected" && r.reason instanceof CustomerAuthError ? r.reason.status : 200
+      );
+      assert.equal(statuses.filter((s) => s === 401).length, 5, `Expected 5 wrong-PIN 401s, got ${statuses}`);
+      assert.equal(statuses.filter((s) => s === 429).length, 3, `Expected 3 throttled 429s, got ${statuses}`);
+
+      // B-2: Missing APP_ORIGIN in prod does NOT throw from requestCustomerPinReset or resendCustomerEmailVerification
+      const badProdEnv = { NODE_ENV: "production", EMAIL_PROVIDER: "console" };
+      const forgotSafe = await requestCustomerPinReset(codeA, {
+        ipBucket: makeBucket("198.51.100.75"),
+        env: badProdEnv,
+      });
+      assert.equal(forgotSafe.ok, true);
+
+      // Backdate B's token so 60s resend cooldown doesn't mask B-2 test
+      const cpB = await prisma.customerProfile.findUniqueOrThrow({ where: { userId: userIdB } });
+      await prisma.customerActionToken.updateMany({
+        where: { customerProfileId: cpB.id, purpose: "email_verify" },
+        data: { createdAt: new Date(Date.now() - 5 * 60 * 1000) },
+      });
+      const loginB = await loginCustomerWithPin(
+        { customerCode: codeB, pin: TEST_PIN_1 },
+        { ipBucket: makeBucket("198.51.100.76"), userAgent: "device-b" }
+      );
+      const ctxB = await getVerifiedCustomerSessionByToken(loginB.rawSessionToken, { renew: false });
+      assert.ok(ctxB);
+      const resendSafe = await resendCustomerEmailVerification(ctxB, {
+        ipBucket: makeBucket("198.51.100.77"),
+        env: badProdEnv,
+      });
+      assert.equal(resendSafe.alreadyVerified, false);
+      assert.equal(resendSafe.emailDelivery?.provider, "unavailable");
+      assert.equal(resendSafe.emailDelivery?.sent, false);
     });
 
     await test("9. Absolute 30-day session expiry prevents sliding renewal past ceiling", async () => {

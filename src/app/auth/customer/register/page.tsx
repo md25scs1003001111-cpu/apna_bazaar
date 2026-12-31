@@ -50,6 +50,9 @@ export default function CustomerRegisterPage() {
     null
   );
   const [copied, setCopied] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
+  const [resendError, setResendError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,6 +132,45 @@ export default function CustomerRegisterPage() {
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard API may be blocked in insecure contexts
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (resending) return;
+    setResending(true);
+    setResendMessage("");
+    setResendError("");
+    try {
+      const res = await fetch("/api/auth/customer/resend-verification", {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = (await res.json()) as {
+        alreadyVerified?: boolean;
+        emailDelivery?: EmailDeliveryState | null;
+        error?: string;
+      };
+      if (!res.ok) {
+        setResendError(data.error || "Could not resend verification email right now.");
+        return;
+      }
+      if (data.alreadyVerified) {
+        setResendMessage("Your recovery email is already verified.");
+        return;
+      }
+      if (data.emailDelivery?.sent) {
+        setResendMessage("A fresh verification email has been sent.");
+      } else if (data.emailDelivery?.previewOnly) {
+        setResendMessage("Development preview only: no real email was sent.");
+      } else {
+        setResendError(
+          data.emailDelivery?.notice || "Could not deliver the verification email right now."
+        );
+      }
+    } catch {
+      setResendError("Unable to reach the server right now. Please try again.");
+    } finally {
+      setResending(false);
     }
   };
 
@@ -237,6 +279,25 @@ export default function CustomerRegisterPage() {
                     </div>
                   </div>
                 </div>
+
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={handleResendVerification}
+                  className="w-full min-h-[44px] rounded border border-primary text-primary font-label text-label-md hover:bg-secondary-container disabled:opacity-60"
+                >
+                  {resending ? "Resending verification..." : "Resend verification email"}
+                </button>
+                {resendMessage && (
+                  <p className="font-body text-body-sm text-on-success-container">
+                    {resendMessage}
+                  </p>
+                )}
+                {resendError && (
+                  <p role="alert" className="font-body text-body-sm text-error">
+                    {resendError}
+                  </p>
+                )}
 
                 <button
                   type="button"

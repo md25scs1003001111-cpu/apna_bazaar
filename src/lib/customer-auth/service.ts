@@ -657,7 +657,6 @@ export async function verifyCustomerEmailToken(
   rawToken: string,
   meta: { ipBucket: ClientIpBucket; env?: EnvLike; now?: Date }
 ) {
-  const now = meta.now ?? new Date();
   if (!isValidOpaqueTokenFormat(rawToken)) {
     throw new CustomerAuthError("Invalid or expired verification link.", 400);
   }
@@ -684,29 +683,50 @@ export async function verifyCustomerEmailToken(
   const tokenHash = hashOpaqueToken(rawToken);
 
   const result = await prisma.$transaction(async (tx) => {
-    // Atomic single-use consumption — prevents concurrent replay & duplicate emails!
-    const consumed = await tx.$queryRaw<
-      Array<{
-        id: string;
-        user_id: string;
-        customer_profile_id: string;
-        target_email: string;
-      }>
-    >`
-      UPDATE public.customer_action_tokens
-      SET used_at = ${now}
-      WHERE token_hash = ${tokenHash}
-        AND purpose = 'email_verify'::"CustomerTokenPurpose"
-        AND used_at IS NULL
-        AND expires_at > ${now}
-      RETURNING id, user_id, customer_profile_id, target_email
-    `;
+    // Atomic single-use consumption using PostgreSQL authoritative now() (when meta.now not injected).
+    // Prevents clock-skew issues, concurrent replay, and duplicate confirmation emails.
+    const consumed = meta.now
+      ? await tx.$queryRaw<
+          Array<{
+            id: string;
+            user_id: string;
+            customer_profile_id: string;
+            target_email: string;
+            used_at: Date;
+          }>
+        >`
+          UPDATE public.customer_action_tokens
+          SET used_at = ${meta.now}
+          WHERE token_hash = ${tokenHash}
+            AND purpose = 'email_verify'::"CustomerTokenPurpose"
+            AND used_at IS NULL
+            AND expires_at > ${meta.now}
+          RETURNING id, user_id, customer_profile_id, target_email, used_at
+        `
+      : await tx.$queryRaw<
+          Array<{
+            id: string;
+            user_id: string;
+            customer_profile_id: string;
+            target_email: string;
+            used_at: Date;
+          }>
+        >`
+          UPDATE public.customer_action_tokens
+          SET used_at = now()
+          WHERE token_hash = ${tokenHash}
+            AND purpose = 'email_verify'::"CustomerTokenPurpose"
+            AND used_at IS NULL
+            AND expires_at > now()
+          RETURNING id, user_id, customer_profile_id, target_email, used_at
+        `;
 
     if (consumed.length === 0) {
       return null;
     }
 
     const row = consumed[0];
+    const verifiedAt = new Date(row.used_at);
     const cred = await tx.customerCredential.findUnique({
       where: { customerProfileId: row.customer_profile_id },
       select: {
@@ -731,7 +751,7 @@ export async function verifyCustomerEmailToken(
       newlyVerified = cred.recoveryEmailVerifiedAt === null;
       await tx.customerCredential.update({
         where: { id: cred.id },
-        data: { recoveryEmailVerifiedAt: now },
+        data: { recoveryEmailVerifiedAt: verifiedAt },
       });
       await tx.user.update({
         where: { id: row.user_id },
@@ -837,20 +857,24 @@ export async function resendCustomerEmailVerification(
     });
   });
 
-  const verifyUrl = buildServerAppUrl(
-    "/auth/customer/verify-email",
-    { token: token.rawToken },
-    meta.env
-  );
   const emailDelivery = await deliverEmailSafely(
-    () =>
-      buildCustomerVerificationEmail({
+    () => {
+      const verifyUrl = buildServerAppUrl(
+        "/auth/customer/verify-email",
+        { token: token.rawToken },
+        meta.env
+      );
+      return buildCustomerVerificationEmail({
         to: ctx.recoveryEmail!,
         customerCode: ctx.customerCode,
         verifyUrl,
         env: meta.env,
-      }),
+      });
+    },
     meta.env
+  );
+  console.info(
+    `[customer-auth] Verification resend status (${ctx.customerCode}): provider=${emailDelivery.provider} sent=${emailDelivery.sent} previewOnly=${emailDelivery.previewOnly}`
   );
 
   return { alreadyVerified: false, emailDelivery };
@@ -928,20 +952,24 @@ export async function requestCustomerPinReset(
     });
   });
 
-  const resetUrl = buildServerAppUrl(
-    "/auth/customer/reset-pin",
-    { token: token.rawToken },
-    meta.env
-  );
   const emailDelivery = await deliverEmailSafely(
-    () =>
-      buildCustomerPinResetEmail({
+    () => {
+      const resetUrl = buildServerAppUrl(
+        "/auth/customer/reset-pin",
+        { token: token.rawToken },
+        meta.env
+      );
+      return buildCustomerPinResetEmail({
         to: cred.recoveryEmail!,
         customerCode: profile.customerCode,
         resetUrl,
         env: meta.env,
-      }),
+      });
+    },
     meta.env
+  );
+  console.info(
+    `[customer-auth] PIN reset email status (${profile.customerCode}): provider=${emailDelivery.provider} sent=${emailDelivery.sent} previewOnly=${emailDelivery.previewOnly}`
   );
 
   // Never reveal raw token, email address, or whether the account exists
@@ -963,7 +991,6 @@ export async function resetCustomerPinWithToken(
   newPin: string,
   meta: { ipBucket: ClientIpBucket; now?: Date }
 ) {
-  const now = meta.now ?? new Date();
   if (!isValidOpaqueTokenFormat(rawToken)) {
     throw new CustomerAuthError("Invalid or expired PIN reset link.", 400);
   }
@@ -996,18 +1023,24 @@ export async function resetCustomerPinWithToken(
   const hashed = await hashCustomerPin(newPin);
 
   const outcome = await prisma.$transaction(async (tx) => {
-    // Check phone-matching policy BEFORE consuming token so user can fix input
+    // Atomic single-use token consumption using PostgreSQL authoritative now() (when meta.now not injected).
+    // Check phone-matching policy BEFORE consuming token so user can fix input.
     const existing = await tx.customerActionToken.findUnique({
       where: { tokenHash },
       include: {
         user: { select: { phone: true } },
       },
     });
+    const dbClockRows = meta.now
+      ? [{ db_now: meta.now }]
+      : await tx.$queryRaw<Array<{ db_now: Date }>>`SELECT now() AS db_now`;
+    const checkNow = new Date(dbClockRows[0].db_now);
+
     if (
       !existing ||
       existing.purpose !== "pin_reset" ||
       existing.usedAt !== null ||
-      now.getTime() >= existing.expiresAt.getTime()
+      checkNow.getTime() >= existing.expiresAt.getTime()
     ) {
       return { status: "invalid_token" as const };
     }
@@ -1018,17 +1051,29 @@ export async function resetCustomerPinWithToken(
     }
 
     // Atomic single-use token consumption — only 1 concurrent request succeeds!
-    const consumed = await tx.$queryRaw<
-      Array<{ id: string; user_id: string; customer_profile_id: string }>
-    >`
-      UPDATE public.customer_action_tokens
-      SET used_at = ${now}
-      WHERE token_hash = ${tokenHash}
-        AND purpose = 'pin_reset'::"CustomerTokenPurpose"
-        AND used_at IS NULL
-        AND expires_at > ${now}
-      RETURNING id, user_id, customer_profile_id
-    `;
+    const consumed = meta.now
+      ? await tx.$queryRaw<
+          Array<{ id: string; user_id: string; customer_profile_id: string; used_at: Date }>
+        >`
+          UPDATE public.customer_action_tokens
+          SET used_at = ${meta.now}
+          WHERE token_hash = ${tokenHash}
+            AND purpose = 'pin_reset'::"CustomerTokenPurpose"
+            AND used_at IS NULL
+            AND expires_at > ${meta.now}
+          RETURNING id, user_id, customer_profile_id, used_at
+        `
+      : await tx.$queryRaw<
+          Array<{ id: string; user_id: string; customer_profile_id: string; used_at: Date }>
+        >`
+          UPDATE public.customer_action_tokens
+          SET used_at = now()
+          WHERE token_hash = ${tokenHash}
+            AND purpose = 'pin_reset'::"CustomerTokenPurpose"
+            AND used_at IS NULL
+            AND expires_at > now()
+          RETURNING id, user_id, customer_profile_id, used_at
+        `;
     if (consumed.length === 0) {
       return { status: "invalid_token" as const };
     }
@@ -1040,7 +1085,7 @@ export async function resetCustomerPinWithToken(
         pinHash: hashed.pinHash,
         pinAlgorithm: hashed.pinAlgorithm,
         pinPepperVersion: hashed.pinPepperVersion,
-        pinUpdatedAt: now,
+        pinUpdatedAt: new Date(row.used_at),
         failedAttempts: 0,
         lastFailedAt: null,
       },
@@ -1065,12 +1110,18 @@ export async function resetCustomerPinWithToken(
   return { ok: true, message: "Your PIN has been updated. Please sign in with your new PIN." };
 }
 
+const CHANGE_PIN_WINDOW_MS = 15 * 60 * 1000;
+const CHANGE_PIN_MAX_ACCOUNT_FAILURES = 5;
+const CHANGE_PIN_MAX_IP_ATTEMPTS = 15;
+
 export async function changeCustomerPin(
   ctx: AuthenticatedCustomerContext,
   input: { currentPin: string; newPin: string },
-  meta?: { now?: Date }
+  meta?: { ipBucket?: ClientIpBucket; now?: Date }
 ) {
-  const now = meta?.now ?? new Date();
+  if (!/^\d{6}$/.test(input.currentPin.trim())) {
+    throw new CustomerAuthError("Enter your current 6-digit PIN.", 400);
+  }
   if (input.currentPin.trim() === input.newPin.trim()) {
     throw new CustomerAuthError("Your new PIN must be different from your current PIN.", 400);
   }
@@ -1079,6 +1130,81 @@ export async function changeCustomerPin(
   if (policyErr) {
     throw new CustomerAuthError(policyErr, 400);
   }
+
+  const ipKey = meta?.ipBucket
+    ? getRateLimitKey(meta.ipBucket)
+    : `session_fallback:${ctx.sessionId}`;
+
+  // Account-level AND IP-level concurrency-safe throttling (blocks guessing across sessions!)
+  const reserved = await prisma.$transaction(
+    async (tx) => {
+      const dbNow = await acquireAdvisoryLock(
+        tx,
+        `customer_auth:change_pin:acct:${ctx.customerCode}`
+      );
+      await acquireAdvisoryLock(tx, `customer_auth:change_pin:ip:${ipKey}`);
+      const txNow = meta?.now ?? dbNow;
+      const cutoff = new Date(txNow.getTime() - CHANGE_PIN_WINDOW_MS);
+
+      const lastSuccess = await tx.customerAuthAttempt.findFirst({
+        where: {
+          customerCode: ctx.customerCode,
+          action: "change_pin",
+          succeeded: true,
+          createdAt: { gte: cutoff },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
+      const acctSince = lastSuccess ? lastSuccess.createdAt : cutoff;
+
+      const acctFailures = await tx.customerAuthAttempt.count({
+        where: {
+          customerCode: ctx.customerCode,
+          action: "change_pin",
+          succeeded: false,
+          createdAt: { gte: acctSince },
+        },
+      });
+      if (acctFailures >= CHANGE_PIN_MAX_ACCOUNT_FAILURES) {
+        throw new CustomerAuthError(
+          "Too many incorrect current PIN attempts. Please wait 15 minutes or use Forgot PIN.",
+          429,
+          900
+        );
+      }
+
+      const ipAttempts = await tx.customerAuthAttempt.count({
+        where: {
+          ipHash: ipKey,
+          action: "change_pin",
+          createdAt: { gte: cutoff },
+        },
+      });
+      if (ipAttempts >= CHANGE_PIN_MAX_IP_ATTEMPTS) {
+        throw new CustomerAuthError(
+          "Too many PIN change attempts from your network. Please wait before trying again.",
+          429,
+          900
+        );
+      }
+
+      // Reserve failure row BEFORE Argon2id verification so concurrent bursts cannot bypass limits
+      const row = await tx.customerAuthAttempt.create({
+        data: {
+          ipHash: ipKey,
+          customerCode: ctx.customerCode,
+          action: "change_pin",
+          succeeded: false,
+          createdAt: txNow,
+        },
+        select: { id: true },
+      });
+
+      return { attemptId: row.id, txNow };
+    },
+    { maxWait: 15000, timeout: 15000 }
+  );
 
   const cred = await prisma.customerCredential.findUnique({
     where: { customerProfileId: ctx.customerProfileId },
@@ -1096,13 +1222,17 @@ export async function changeCustomerPin(
 
   const hashed = await hashCustomerPin(input.newPin);
   await prisma.$transaction(async (tx) => {
+    await tx.customerAuthAttempt.update({
+      where: { id: reserved.attemptId },
+      data: { succeeded: true },
+    });
     await tx.customerCredential.update({
       where: { id: cred.id },
       data: {
         pinHash: hashed.pinHash,
         pinAlgorithm: hashed.pinAlgorithm,
         pinPepperVersion: hashed.pinPepperVersion,
-        pinUpdatedAt: now,
+        pinUpdatedAt: reserved.txNow,
         failedAttempts: 0,
         lastFailedAt: null,
       },
@@ -1264,20 +1394,24 @@ export async function migrateLegacySupabaseCustomerToPin(
 
   let emailDelivery = null;
   if (verifyToken) {
-    const verifyUrl = buildServerAppUrl(
-      "/auth/customer/verify-email",
-      { token: verifyToken.rawToken },
-      meta.env
-    );
     emailDelivery = await deliverEmailSafely(
-      () =>
-        buildCustomerVerificationEmail({
+      () => {
+        const verifyUrl = buildServerAppUrl(
+          "/auth/customer/verify-email",
+          { token: verifyToken.rawToken },
+          meta.env
+        );
+        return buildCustomerVerificationEmail({
           to: recoveryEmail,
           customerCode: params.customerCode,
           verifyUrl,
           env: meta.env,
-        }),
+        });
+      },
       meta.env
+    );
+    console.info(
+      `[customer-auth] Migration verification email status (${params.customerCode}): provider=${emailDelivery.provider} sent=${emailDelivery.sent} previewOnly=${emailDelivery.previewOnly}`
     );
   }
 
