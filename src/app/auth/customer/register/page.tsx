@@ -43,6 +43,9 @@ export default function CustomerRegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [createdCustomerCode, setCreatedCustomerCode] = useState("");
+  const [createdEmail, setCreatedEmail] = useState("");
+  const [welcomeEmailDelivery, setWelcomeEmailDelivery] =
+    useState<EmailDeliveryState | null>(null);
   const [emailDelivery, setEmailDelivery] = useState<EmailDeliveryState | null>(
     null
   );
@@ -94,6 +97,7 @@ export default function CustomerRegisterPage() {
       const data = (await res.json()) as {
         customerCode?: string;
         account?: AuthenticatedAccount;
+        welcomeEmailDelivery?: EmailDeliveryState;
         emailDelivery?: EmailDeliveryState;
         error?: string;
       };
@@ -106,6 +110,8 @@ export default function CustomerRegisterPage() {
       setPin("");
       setConfirmPin("");
       setCreatedCustomerCode(data.customerCode);
+      setCreatedEmail(data.account.email ?? normalizeEmail(email));
+      setWelcomeEmailDelivery(data.welcomeEmailDelivery ?? null);
       setEmailDelivery(data.emailDelivery ?? null);
       syncAuthenticatedAccount(data.account, "customer");
     } catch {
@@ -177,30 +183,58 @@ export default function CustomerRegisterPage() {
                   </button>
                 </div>
 
-                <div className="w-full rounded-xl bg-surface-container border border-outline-variant p-gutter-md text-left flex items-start gap-gutter-sm">
-                  <Info
-                    className="w-5 h-5 text-primary shrink-0 mt-0.5"
-                    strokeWidth={1.9}
-                    aria-hidden="true"
-                  />
-                  <div className="font-body text-body-sm text-on-surface-variant">
-                    {emailDelivery?.sent ? (
-                      <p>
-                        A verification link has been sent to{" "}
-                        <strong className="text-on-surface">
-                          {normalizeEmail(email)}
-                        </strong>
-                        . Open it to enable Forgot PIN recovery.
-                      </p>
-                    ) : (
-                      <p>
-                        <strong className="text-on-surface">
-                          Recovery email is not verified yet.
-                        </strong>{" "}
-                        {emailDelivery?.notice ||
-                          "No real email was delivered in this environment. Forgot PIN recovery stays disabled until verified."}
-                      </p>
-                    )}
+                <div className="w-full rounded-xl bg-surface-container border border-outline-variant p-gutter-md text-left flex flex-col gap-gutter-sm">
+                  <div className="flex items-start gap-gutter-sm">
+                    <Info
+                      className="w-5 h-5 text-primary shrink-0 mt-0.5"
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                    />
+                    <div className="font-body text-body-sm text-on-surface-variant flex flex-col gap-1.5">
+                      {welcomeEmailDelivery?.sent ? (
+                        <p>
+                          <strong className="text-on-surface">
+                            Welcome email sent
+                          </strong>{" "}
+                          to{" "}
+                          <strong className="text-on-surface">
+                            {createdEmail || normalizeEmail(email)}
+                          </strong>{" "}
+                          with your Customer ID and login link.
+                        </p>
+                      ) : welcomeEmailDelivery?.previewOnly ? (
+                        <p>
+                          <strong className="text-on-surface">
+                            Welcome email preview generated only.
+                          </strong>{" "}
+                          No real email was delivered in this development environment.
+                        </p>
+                      ) : (
+                        <p>
+                          <strong className="text-on-surface">
+                            Account created, but welcome email could not be sent.
+                          </strong>{" "}
+                          Please save your Customer ID above — your account is ready to use.
+                        </p>
+                      )}
+
+                      {emailDelivery?.sent ? (
+                        <p>
+                          A separate recovery-email verification link has been sent to{" "}
+                          <strong className="text-on-surface">
+                            {createdEmail || normalizeEmail(email)}
+                          </strong>
+                          . Open it to enable Forgot PIN recovery.
+                        </p>
+                      ) : (
+                        <p>
+                          <strong className="text-on-surface">
+                            Recovery email is not verified yet.
+                          </strong>{" "}
+                          Forgot PIN recovery stays disabled until you verify it.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
 

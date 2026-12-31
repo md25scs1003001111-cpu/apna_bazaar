@@ -57,6 +57,7 @@ export async function POST(request: Request) {
         customerCode: result.customerCode,
         account: result.account,
         authSource: "customer_pin",
+        welcomeEmailDelivery: result.welcomeEmailDelivery,
         emailDelivery: result.emailDelivery,
       },
       { status: 201 }

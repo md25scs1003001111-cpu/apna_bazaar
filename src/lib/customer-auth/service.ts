@@ -6,6 +6,7 @@ import {
   EmailConfigurationError,
   buildCustomerPinResetEmail,
   buildCustomerVerificationEmail,
+  buildCustomerWelcomeEmail,
   sendCustomerEmail,
   type EmailSendResult,
 } from "@/lib/email/sendEmail";
@@ -339,41 +340,67 @@ export async function registerCustomerWithPin(
     })
     .catch(() => undefined);
 
-  const verifyUrl = buildServerAppUrl(
-    "/auth/customer/verify-email",
-    { token: verifyToken.rawToken },
+  // Dispatch welcome email strictly AFTER DB transaction commits.
+  // Both URL building and sending execute inside deliverEmailSafely() so a
+  // missing/invalid APP_ORIGIN or email outage can NEVER invalidate registration.
+  // Never marks recovery_email_verified_at verified.
+  const committedName = created.customerProfile.fullName;
+  const committedEmail = created.user.email ?? email;
+  const committedCode = created.customerProfile.customerCode;
+
+  const welcomeEmailDelivery = await deliverEmailSafely(
+    () => {
+      const loginUrl = buildServerAppUrl("/auth/customer/login", undefined, meta.env);
+      return buildCustomerWelcomeEmail({
+        to: committedEmail,
+        customerName: committedName,
+        customerCode: committedCode,
+        loginUrl,
+        env: meta.env,
+      });
+    },
     meta.env
   );
+  console.info(
+    `[customer-auth] Welcome email status (${committedCode}): provider=${welcomeEmailDelivery.provider} sent=${welcomeEmailDelivery.sent} previewOnly=${welcomeEmailDelivery.previewOnly}`
+  );
+
   const emailDelivery = await deliverEmailSafely(
-    () =>
-      buildCustomerVerificationEmail({
-        to: email,
-        customerCode: created.customerCode,
+    () => {
+      const verifyUrl = buildServerAppUrl(
+        "/auth/customer/verify-email",
+        { token: verifyToken.rawToken },
+        meta.env
+      );
+      return buildCustomerVerificationEmail({
+        to: committedEmail,
+        customerCode: committedCode,
         verifyUrl,
         env: meta.env,
-      }),
+      });
+    },
     meta.env
   );
 
   // Never include raw tokens, pinHash, or pepper details in response
   return {
-    customerCode: created.customerCode,
+    customerCode: committedCode,
     ipKey,
     rawSessionToken: created.sessionData.rawToken,
     session: created.sessionData.session,
     account: {
       appUserId: created.user.id,
       authUserId: `customer-pin:${created.user.id}`,
-      email,
+      email: committedEmail,
       phone: mobile,
       emailVerified: false,
       phoneVerified: false,
-      displayName: fullName,
+      displayName: committedName,
       roles: ["customer"],
       customer: {
         id: created.customerProfile.id,
-        customerCode: created.customerCode,
-        fullName,
+        customerCode: committedCode,
+        fullName: committedName,
         locationLabel: created.customerProfile.locationLabel,
         locationArea: created.customerProfile.locationArea,
         locationCity: created.customerProfile.locationCity,
@@ -381,6 +408,7 @@ export async function registerCustomerWithPin(
       },
       retailer: null,
     } satisfies AuthenticatedAccount,
+    welcomeEmailDelivery,
     emailDelivery,
   };
 }
